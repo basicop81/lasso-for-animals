@@ -80,12 +80,11 @@ function TrainingService.ToggleAutoTrain(player: Player): (boolean, string)
 end
 
 function TrainingService.Init(dummiesFolder: Folder)
-	-- Connect ProximityPrompts on every dummy stand
+	-- Connect ProximityPrompts on every dummy stand (supports ProceduralModels & plain Models)
 	for _, model in dummiesFolder:GetChildren() do
-		if model:IsA("Model") then
+		if model:IsA("Model") or model:IsA("ProceduralModel") then
 			local dummyId = model:GetAttribute("DummyId")
-			local body = model:FindFirstChild("Body")
-			local prompt = body and body:FindFirstChildWhichIsA("ProximityPrompt")
+			local prompt = model:FindFirstChildWhichIsA("ProximityPrompt", true)
 			if typeof(dummyId) == "string" and prompt then
 				prompt.Triggered:Connect(function(player: Player)
 					local ok, msg = TrainingService.BuyOrTrainDummy(player, dummyId)

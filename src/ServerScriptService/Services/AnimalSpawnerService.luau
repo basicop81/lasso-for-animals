@@ -96,25 +96,26 @@ function AnimalSpawnerService.BuildAnimalModel(
 		end
 	end
 
-	-- Core body
+	-- Core chunky toy-style studded body
 	local body = Instance.new("Part")
 	body.Name = "Body"
-	body.Size = Vector3.new(s.X, s.Y * 0.72, s.Z)
+	body.Size = Vector3.new(s.X * 1.05, s.Y * 0.76, s.Z * 1.02)
 	body.Color = bodyColor
 	body.Material = material
 	body.Anchored = true
 	body.CanCollide = false
-	body.TopSurface = Enum.SurfaceType.Smooth
+	body.TopSurface = Enum.SurfaceType.Studs
 	body.BottomSurface = Enum.SurfaceType.Smooth
 	body.Parent = model
 	model.PrimaryPart = body
 
 	local bY = body.Size.Y * 0.5
 
-	-- Cute head positioned in front
-	local headSize = Vector3.new(s.X * 0.76, s.Y * 0.62, s.Z * 0.44)
-	local headOffset = CFrame.new(0, bY * 0.45, -body.Size.Z * 0.54)
-	attachPart(model, body, "Head", headSize, headOffset, bodyColor, material)
+	-- Cute oversized chibi head positioned in front
+	local headSize = Vector3.new(s.X * 0.86, s.Y * 0.7, s.Z * 0.5)
+	local headOffset = CFrame.new(0, bY * 0.5, -body.Size.Z * 0.54)
+	local headPart = attachPart(model, body, "Head", headSize, headOffset, bodyColor, material)
+	headPart.TopSurface = Enum.SurfaceType.Studs
 
 	-- Snout / nose accent
 	local snoutOffset = headOffset * CFrame.new(0, -headSize.Y * 0.14, -headSize.Z * 0.54)
@@ -122,34 +123,45 @@ function AnimalSpawnerService.BuildAnimalModel(
 		model,
 		body,
 		"Snout",
-		Vector3.new(headSize.X * 0.46, headSize.Y * 0.34, headSize.Z * 0.32),
+		Vector3.new(headSize.X * 0.48, headSize.Y * 0.34, headSize.Z * 0.3),
 		snoutOffset,
 		accentColor,
 		trimMaterial
 	)
 
-	-- Glossy eyes + tiny white eye sparkles
+	-- Expressive big glossy eyes + rosy cheeks + white eye sparkles
 	for _, side in { -1, 1 } do
-		local eyeOffset = headOffset * CFrame.new(side * headSize.X * 0.24, headSize.Y * 0.14, -headSize.Z * 0.49)
+		local eyeOffset = headOffset * CFrame.new(side * headSize.X * 0.25, headSize.Y * 0.15, -headSize.Z * 0.5)
 		attachPart(
 			model,
 			body,
 			"Eye",
-			Vector3.new(headSize.X * 0.16, headSize.Y * 0.18, 0.18 * scaleFactor),
+			Vector3.new(headSize.X * 0.21, headSize.Y * 0.24, 0.2 * scaleFactor),
 			eyeOffset,
-			Color3.fromRGB(20, 22, 28),
+			Color3.fromRGB(16, 18, 24),
 			Enum.Material.SmoothPlastic,
 			Enum.PartType.Ball
 		)
-		local glintOffset = eyeOffset * CFrame.new(side * 0.04 * scaleFactor, 0.06 * scaleFactor, -0.09 * scaleFactor)
+		local glintOffset = eyeOffset * CFrame.new(side * 0.05 * scaleFactor, 0.08 * scaleFactor, -0.1 * scaleFactor)
 		attachPart(
 			model,
 			body,
 			"EyeGlint",
-			Vector3.new(0.11 * scaleFactor, 0.11 * scaleFactor, 0.1 * scaleFactor),
+			Vector3.new(0.14 * scaleFactor, 0.14 * scaleFactor, 0.12 * scaleFactor),
 			glintOffset,
 			Color3.new(1, 1, 1),
 			Enum.Material.Neon,
+			Enum.PartType.Ball
+		)
+		local cheekOffset = headOffset * CFrame.new(side * headSize.X * 0.34, -headSize.Y * 0.1, -headSize.Z * 0.48)
+		attachPart(
+			model,
+			body,
+			"Cheek",
+			Vector3.new(headSize.X * 0.16, headSize.Y * 0.11, 0.12 * scaleFactor),
+			cheekOffset,
+			Color3.fromRGB(255, 130, 155),
+			Enum.Material.SmoothPlastic,
 			Enum.PartType.Ball
 		)
 	end

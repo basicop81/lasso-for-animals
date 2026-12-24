@@ -109,11 +109,11 @@ local function makeArchSurfaceText(banner: BasePart, title: string, subtitle: st
 end
 
 local function setupLighting()
-	Lighting.ClockTime = 14.2
-	Lighting.Brightness = 2.5
-	Lighting.ExposureCompensation = 0.12
-	Lighting.Ambient = Color3.fromRGB(130, 138, 155)
-	Lighting.OutdoorAmbient = Color3.fromRGB(145, 158, 175)
+	Lighting.ClockTime = 13.5
+	Lighting.Brightness = 2.85
+	Lighting.ExposureCompensation = 0.08
+	Lighting.Ambient = Color3.fromRGB(148, 144, 134)
+	Lighting.OutdoorAmbient = Color3.fromRGB(150, 178, 212)
 	Lighting.GlobalShadows = true
 
 	for _, cls in { "Atmosphere", "ColorCorrectionEffect", "BloomEffect", "SunRaysEffect" } do
@@ -124,25 +124,25 @@ local function setupLighting()
 	end
 
 	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.2
-	atmo.Offset = 0.18
-	atmo.Color = Color3.fromRGB(190, 222, 255)
-	atmo.Decay = Color3.fromRGB(255, 228, 185)
-	atmo.Glare = 0.2
-	atmo.Haze = 0.9
+	atmo.Density = 0.14
+	atmo.Offset = 0.2
+	atmo.Color = Color3.fromRGB(182, 224, 255)
+	atmo.Decay = Color3.fromRGB(255, 232, 195)
+	atmo.Glare = 0.15
+	atmo.Haze = 0.55
 	atmo.Parent = Lighting
 
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Brightness = 0.04
-	cc.Contrast = 0.08
-	cc.Saturation = 0.2
-	cc.TintColor = Color3.fromRGB(255, 252, 245)
+	cc.Contrast = 0.1
+	cc.Saturation = 0.28
+	cc.TintColor = Color3.fromRGB(255, 253, 246)
 	cc.Parent = Lighting
 
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.3
-	bloom.Size = 18
-	bloom.Threshold = 1.1
+	bloom.Intensity = 0.22
+	bloom.Size = 14
+	bloom.Threshold = 1.15
 	bloom.Parent = Lighting
 
 	local sunRays = Instance.new("SunRaysEffect")
@@ -683,10 +683,16 @@ function WorldBuilder.Build(): {
 }
 	local existing = workspace:FindFirstChild("LassoWorld")
 	if existing then
-		local chest = existing:FindFirstChild("FreeChest")
-		local awning = existing:FindFirstChild("ShopAwning")
-		local chestPrompt = chest and chest:FindFirstChildWhichIsA("ProximityPrompt")
-		local shopPrompt = awning and awning:FindFirstChildWhichIsA("ProximityPrompt")
+		local chestPrompt = existing:FindFirstChild("ChestPrompt", true) :: ProximityPrompt?
+		local shopPrompt = existing:FindFirstChild("ShopPrompt", true) :: ProximityPrompt?
+		if not chestPrompt then
+			local chest = existing:FindFirstChild("FreeChest", true)
+			chestPrompt = chest and chest:FindFirstChildWhichIsA("ProximityPrompt")
+		end
+		if not shopPrompt then
+			local awning = existing:FindFirstChild("ShopAwning", true)
+			shopPrompt = awning and awning:FindFirstChildWhichIsA("ProximityPrompt")
+		end
 		local corridor = existing:FindFirstChild("Corridor") :: Folder?
 		local animals = existing:FindFirstChild("WildAnimals") :: Folder?
 		local pens = existing:FindFirstChild("PlayerPens") :: Folder?

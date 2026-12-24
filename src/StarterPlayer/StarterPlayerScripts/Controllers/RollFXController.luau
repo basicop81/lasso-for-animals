@@ -90,14 +90,35 @@ function RollFXController.Init(parentGui: ScreenGui)
 	card = f
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 16)
+	corner.CornerRadius = UDim.new(0, 18)
 	corner.Parent = f
 
 	local s = Instance.new("UIStroke")
-	s.Thickness = 3.5
+	s.Thickness = 4
 	s.Color = Color3.fromRGB(255, 215, 75)
 	s.Parent = f
 	stroke = s
+
+	local fGrad = Instance.new("UIGradient")
+	fGrad.Rotation = 90
+	fGrad.Color = ColorSequence.new(Color3.fromRGB(40, 48, 72), Color3.fromRGB(16, 20, 32))
+	fGrad.Parent = f
+
+	local sheen = Instance.new("Frame")
+	sheen.Size = UDim2.new(1, -12, 0.34, 0)
+	sheen.Position = UDim2.fromOffset(6, 4)
+	sheen.BackgroundColor3 = Color3.new(1, 1, 1)
+	sheen.BackgroundTransparency = 0.88
+	sheen.BorderSizePixel = 0
+	sheen.ZIndex = 10
+	sheen.Parent = f
+	local sc = Instance.new("UICorner")
+	sc.CornerRadius = UDim.new(0, 14)
+	sc.Parent = sheen
+
+	local cScale = Instance.new("UIScale")
+	cScale.Scale = 1
+	cScale.Parent = f
 
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.new(1, -24, 0, 38)
@@ -273,8 +294,8 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 			pc.Parent = pill
 
 			local ps = Instance.new("UIStroke")
-			ps.Thickness = 2
-			ps.Color = Color3.fromRGB(18, 20, 28)
+			ps.Thickness = 3
+			ps.Color = Color3.fromRGB(14, 16, 26)
 			ps.Parent = pill
 
 			table.insert(pills, { Label = pill, Roll = roll })
@@ -361,7 +382,14 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 			or result.Rarity == "Infinite"
 			or result.CompletedZoneTrail ~= nil
 		if isExciting then
-			spawnUIConfetti(card, 22)
+			spawnUIConfetti(card, 28)
+			local cs = card:FindFirstChildOfClass("UIScale")
+			if cs then
+				cs.Scale = 1.09
+				TweenService:Create(cs, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Scale = 1,
+				}):Play()
+			end
 		end
 
 		task.delay(2.7, function()

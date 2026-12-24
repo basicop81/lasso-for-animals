@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
+local Lassos = require(ReplicatedStorage.Shared.Config.Lassos)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local AudioController = require(script.Parent.AudioController)
@@ -19,6 +20,7 @@ local mouse = localPlayer:GetMouse()
 local CaptureController = {}
 
 local currentEffectiveRange = 0
+local currentLassoColor = Color3.fromRGB(210, 175, 115)
 local hoverHighlight: Highlight? = nil
 local hoveredModel: Model? = nil
 local rangeBar: Part? = nil
@@ -26,10 +28,31 @@ local rangeBillboardLabel: TextLabel? = nil
 local busy = false
 local fireDummyBasePos: Vector3? = nil
 
+local AIM_ASSIST_RADIUS = 7.5 -- Generous magnetic snap when throwing near a pet!
+
+function CaptureController.SetSnapshot(snap: Types.HudSnapshot)
+	currentEffectiveRange = snap.EffectiveRange or (snap.Range * (1 + (snap.TrailRangeBonus or 0) / 100))
+	local lasso = Lassos.ById[snap.EquippedLassoId]
+	if lasso then
+		currentLassoColor = lasso.RopeColor
+	end
+
+	if rangeBar then
+		local maxZ = Zones.GetMaxReachZ(currentEffectiveRange)
+		rangeBar.CFrame = CFrame.new(0, 0.22, maxZ)
+		if rangeBillboardLabel then
+			rangeBillboardLabel.Text = if snap.NextZoneName
+				then "MAX REACH  •  Next: " .. snap.NextZoneName
+				else "MAX REACH  •  ALL ZONES UNLOCKED!"
+		end
+	end
+end
+
 function CaptureController.SpawnFloatingText(worldPos: Vector3, text: string, color: Color3)
 	local anchor = Instance.new("Part")
 	anchor.Anchored = true
 	anchor.CanCollide = false
+	anchor.CanQuery = false
 	anchor.Transparency = 1
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
 	local jitter = Vector3.new((math.random() - 0.5) * 2.4, 0, (math.random() - 0.5) * 1.4)
@@ -67,40 +90,88 @@ function CaptureController.SpawnFloatingText(worldPos: Vector3, text: string, co
 	end)
 end
 
-function CaptureController.SetSnapshot(snap: Types.HudSnapshot)
-	currentEffectiveRange = snap.EffectiveRange or (snap.Range * (1 + (snap.TrailRangeBonus or 0) / 100))
+-- Walk UP the entire ancestor chain so nested MeshPart models (e.g. body -> body_geom) ALWAYS resolve!
+local function findWildAnimalModel(inst: Instance?): Model?
+	local curr = inst
+	while curr and curr ~= workspace do
+		if curr:IsA("Model") and curr:GetAttribute("SpawnUID") ~= nil then
+			return curr
+		end
+		curr = curr.Parent
+	end
+	return nil
+end
 
-	if rangeBar then
-		local maxZ = Zones.GetMaxReachZ(currentEffectiveRange)
-		rangeBar.CFrame = CFrame.new(0, 0.22, maxZ)
-		if rangeBillboardLabel then
-			rangeBillboardLabel.Text = if snap.NextZoneName
-				then "MAX REACH  •  Next: " .. snap.NextZoneName
-				else "MAX REACH  •  ALL ZONES UNLOCKED!"
+local function findNearestAnimalToPoint(point: Vector3, maxRadius: number): Model?
+	local lw = workspace:FindFirstChild("LassoWorld")
+	local folder = lw and lw:FindFirstChild("WildAnimals")
+	if not folder then
+		return nil
+	end
+	local best: Model? = nil
+	local bestDist = maxRadius
+	for _, child in folder:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("SpawnUID") ~= nil then
+			local dist = (child:GetPivot().Position - point).Magnitude
+			if dist < bestDist then
+				bestDist = dist
+				best = child
+			end
 		end
 	end
+	return best
 end
 
-local function findWildAnimalModel(part: BasePart?): Model?
-	if not part then
-		return nil
-	end
-	local model = part:FindFirstAncestorOfClass("Model")
-	if model and model:GetAttribute("SpawnUID") ~= nil then
-		return model
+local function findDummyModel(inst: Instance?): Model?
+	local curr = inst
+	while curr and curr ~= workspace do
+		if
+			(curr:IsA("Model") or curr:IsA("ProceduralModel"))
+			and (curr:GetAttribute("DummyId") ~= nil or curr.Name == "HeroFireDummy")
+		then
+			return curr :: Model
+		end
+		curr = curr.Parent
 	end
 	return nil
 end
 
-local function findDummyModel(part: BasePart?): Model?
-	if not part then
-		return nil
+local function raycastMouseIgnoreFX(): (BasePart?, Vector3?)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return nil, nil
 	end
-	local model = part:FindFirstAncestorOfClass("Model")
-	if model and (model:GetAttribute("DummyId") ~= nil or model.Name == "HeroFireDummy") then
-		return model
+	local loc = UserInputService:GetMouseLocation()
+	local unitRay = cam:ViewportPointToRay(loc.X, loc.Y)
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local excludes: { Instance } = {}
+	if localPlayer.Character then
+		table.insert(excludes, localPlayer.Character)
 	end
-	return nil
+	for _, name in { "HeldLassoFX", "LassoFX", "MaxReachBar" } do
+		local fx = workspace:FindFirstChild(name)
+		if fx then
+			table.insert(excludes, fx)
+		end
+	end
+	local lw = workspace:FindFirstChild("LassoWorld")
+	if lw then
+		for _, name in { "ThrowLineGlow", "ThrowLineCore" } do
+			local tl = lw:FindFirstChild(name)
+			if tl then
+				table.insert(excludes, tl)
+			end
+		end
+	end
+	params.FilterDescendantsInstances = excludes
+
+	local res = workspace:Raycast(unitRay.Origin, unitRay.Direction * 1200, params)
+	if res then
+		return res.Instance, res.Position
+	end
+	return nil, unitRay.Origin + unitRay.Direction * 90
 end
 
 local function punchCameraFOV()
@@ -109,16 +180,16 @@ local function punchCameraFOV()
 		return
 	end
 	local base = 70
-	TweenService
-		:Create(cam, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base + 3 })
-		:Play()
+	TweenService:Create(cam, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		FieldOfView = base + 3,
+	}):Play()
 	task.delay(0.12, function()
 		if workspace.CurrentCamera then
-			TweenService:Create(
-				workspace.CurrentCamera,
-				TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ FieldOfView = base }
-			):Play()
+			TweenService
+				:Create(workspace.CurrentCamera, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					FieldOfView = base,
+				})
+				:Play()
 		end
 	end)
 end
@@ -127,6 +198,7 @@ local function spawnImpactBurst(pos: Vector3, color: Color3)
 	local anchor = Instance.new("Part")
 	anchor.Anchored = true
 	anchor.CanCollide = false
+	anchor.CanQuery = false
 	anchor.Transparency = 1
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
 	anchor.Position = pos
@@ -168,6 +240,7 @@ local function playLassoArc(
 		local seg = Instance.new("Part")
 		seg.Anchored = true
 		seg.CanCollide = false
+		seg.CanQuery = false
 		seg.Material = Enum.Material.Neon
 		seg.Color = color
 		seg.Size = Vector3.new(0.28, 0.28, 1)
@@ -179,10 +252,11 @@ local function playLassoArc(
 	loop.Shape = Enum.PartType.Cylinder
 	loop.Anchored = true
 	loop.CanCollide = false
+	loop.CanQuery = false
 	loop.Material = Enum.Material.Neon
 	loop.Color = color
 	loop.Transparency = 0.2
-	loop.Size = Vector3.new(0.38, 5.0, 5.0)
+	loop.Size = Vector3.new(0.38, 5.2, 5.2)
 	loop.Parent = folder
 
 	local ghost: Part? = nil
@@ -190,6 +264,7 @@ local function playLassoArc(
 		local g = Instance.new("Part")
 		g.Anchored = true
 		g.CanCollide = false
+		g.CanQuery = false
 		g.Material = Enum.Material.SmoothPlastic
 		g.Color = ghostColor
 		g.Size = ghostScale * 0.85
@@ -200,8 +275,8 @@ local function playLassoArc(
 	end
 
 	local arcHeight = math.clamp((endPos - startPos).Magnitude * 0.22, 8, 30)
-	local outDuration = 0.26
-	local reelDuration = 0.26
+	local outDuration = 0.24
+	local reelDuration = 0.24
 
 	local function updateRope(progress: number, isReeling: boolean)
 		local tip = startPos:Lerp(endPos, progress)
@@ -224,7 +299,7 @@ local function playLassoArc(
 			local p = startPos:Lerp(tip, f)
 			p += Vector3.new(0, math.sin(f * math.pi) * (arcHeight * 0.55 * progress * hScale), 0)
 			local dist = (p - prev).Magnitude
-			local thickness = 0.34 - (f * 0.14)
+			local thickness = 0.36 - (f * 0.14)
 			local seg = segments[i]
 			seg.Size = Vector3.new(thickness, thickness, math.max(0.1, dist))
 			seg.CFrame = CFrame.lookAt((prev + p) * 0.5, p)
@@ -266,6 +341,7 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 	bar.Name = "MaxReachBar"
 	bar.Anchored = true
 	bar.CanCollide = false
+	bar.CanQuery = false
 	bar.Material = Enum.Material.Neon
 	bar.Color = Color3.fromRGB(90, 255, 145)
 	bar.Transparency = 0.25
@@ -293,16 +369,14 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 	rLbl.Parent = bb
 	rangeBillboardLabel = rLbl
 
-	-- Create hover highlight
 	local hl = Instance.new("Highlight")
-	hl.FillTransparency = 0.6
+	hl.FillTransparency = 0.55
 	hl.OutlineTransparency = 0
 	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	hl.Enabled = false
 	hl.Parent = localPlayer:WaitForChild("PlayerGui")
 	hoverHighlight = hl
 
-	-- Listen for lasso visuals from all players
 	Remotes.Event("LassoVisual").OnClientEvent:Connect(
 		function(
 			userId: number,
@@ -321,7 +395,6 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 		end
 	)
 
-	-- Update hover highlight, reach-bar pulse, and floating HeroFireDummy bob!
 	local pulseT = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		pulseT += dt
@@ -340,11 +413,13 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 					* CFrame.Angles(0, math.sin(pulseT * 1.4) * 0.18, 0)
 			)
 		end
+
 		if not hoverHighlight then
 			return
 		end
-		local target = mouse.Target
-		local animalModel = findWildAnimalModel(target)
+		local hitPart, hitPos = raycastMouseIgnoreFX()
+		local animalModel = findWildAnimalModel(hitPart)
+			or (hitPos and findNearestAnimalToPoint(hitPos, AIM_ASSIST_RADIUS))
 		if animalModel then
 			hoveredModel = animalModel
 			hoverHighlight.Adornee = animalModel
@@ -360,7 +435,7 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 		end
 	end)
 
-	-- Left-click / tap to throw lasso or train dummy
+	-- Left-click / tap: throw at animal (with aim assist!), train dummy, OR cast down the lane!
 	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 		if gameProcessed then
 			return
@@ -375,8 +450,11 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 			return
 		end
 
-		local target = mouse.Target
-		local animalModel = hoveredModel or findWildAnimalModel(target)
+		local hitPart, hitPos = raycastMouseIgnoreFX()
+		local animalModel = hoveredModel
+			or findWildAnimalModel(hitPart)
+			or (hitPos and findNearestAnimalToPoint(hitPos, AIM_ASSIST_RADIUS))
+
 		if animalModel then
 			local uid = animalModel:GetAttribute("SpawnUID")
 			if typeof(uid) == "string" then
@@ -393,7 +471,7 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 			return
 		end
 
-		local dummyModel = findDummyModel(target)
+		local dummyModel = findDummyModel(hitPart or mouse.Target)
 		if dummyModel then
 			local dummyId = dummyModel:GetAttribute("DummyId")
 			if dummyModel.Name == "HeroFireDummy" and typeof(dummyId) ~= "string" then
@@ -405,13 +483,32 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 					local ok, msg = Remotes.Function("TrainOnDummy"):InvokeServer(dummyId)
 					if ok then
 						AudioController.Play("DummyHit")
-						local hitPos = dummyModel:GetPivot().Position + Vector3.new(0, 3.2, 0)
-						spawnImpactBurst(hitPos, Color3.fromRGB(255, 165, 45))
-						CaptureController.SpawnFloatingText(hitPos, msg or "+Range!", Color3.fromRGB(255, 224, 65))
+						local hp = dummyModel:GetPivot().Position + Vector3.new(0, 3.2, 0)
+						spawnImpactBurst(hp, Color3.fromRGB(255, 165, 45))
+						CaptureController.SpawnFloatingText(hp, msg or "+Range!", Color3.fromRGB(255, 224, 65))
 					elseif msg and msg ~= "Cooldown" then
 						AudioController.Play("Error")
 						onNotify(msg, Color3.fromRGB(255, 120, 115))
 					end
+				end)
+			end
+			return
+		end
+
+		-- Even when clicking open corridor space, visually throw the lasso out to show responsive feel!
+		if hitPos and hitPos.Z > 18 then
+			local char = localPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hrp then
+				busy = true
+				local startPos = hrp.Position + Vector3.new(0, 1.5, 0)
+				local clampedDist = math.min((hitPos - startPos).Magnitude, 110)
+				local target = startPos + (hitPos - startPos).Unit * clampedDist
+				AudioController.Play("Throw")
+				LassoToolController.TriggerWhip()
+				playLassoArc(startPos, target, currentLassoColor, nil, nil)
+				task.delay(0.5, function()
+					busy = false
 				end)
 			end
 		end

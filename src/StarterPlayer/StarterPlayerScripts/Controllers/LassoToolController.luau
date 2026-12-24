@@ -70,6 +70,8 @@ local function rebuildLassoModel()
 	handle.Name = "LassoGrip"
 	handle.Anchored = true
 	handle.CanCollide = false
+	handle.CanQuery = false
+	handle.CanTouch = false
 	handle.CastShadow = false
 	handle.Material = Enum.Material.Fabric
 	handle.Size = Vector3.new(0.45, 0.9, 0.45)
@@ -83,6 +85,8 @@ local function rebuildLassoModel()
 		seg.Name = "LoopSeg_" .. tostring(i)
 		seg.Anchored = true
 		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
 		seg.CastShadow = false
 		seg.Size = Vector3.new(0.22, 0.22, segLen)
 		seg.Parent = folder

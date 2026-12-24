@@ -12,6 +12,7 @@ local AnimalSpawnerService = {}
 local ANIMALS_PER_ZONE = 5
 local CORRIDOR_HALF_W = 15
 local SPAWN_HEIGHT_Y = 0
+local WILD_SCALE = 1.28
 
 type SpawnRecord = {
 	UID: string,
@@ -326,10 +327,12 @@ function AnimalSpawnerService.BuildAnimalModel(
 		light.Parent = finalBody
 	end
 
-	-- Overhead stud-sized label (scales cleanly with distance, no overlapping giant text!)
+	-- Overhead stud-sized label (positioned from actual model height so tall pets never overlap text!)
+	local _, extSize = model:GetBoundingBox()
+	local labelOffsetY = math.max(s.Y * 0.85, extSize.Y * 0.55) + 1.8
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromScale(7.5, 2.2)
-	bb.StudsOffset = Vector3.new(0, s.Y * 0.85 + 1.8, 0)
+	bb.StudsOffset = Vector3.new(0, labelOffsetY, 0)
 	bb.LightInfluence = 0
 	bb.MaxDistance = 85
 	bb.Parent = finalBody
@@ -368,14 +371,16 @@ local function spawnOne(zone: Types.ZoneConfig): SpawnRecord?
 	end
 
 	local uid = HttpService:GenerateGUID(false)
-	local model = AnimalSpawnerService.BuildAnimalModel(config, 1.0, nil)
+	local model = AnimalSpawnerService.BuildAnimalModel(config, WILD_SCALE, nil)
 	model:SetAttribute("SpawnUID", uid)
 	model:SetAttribute("AnimalId", config.Id)
 	model:SetAttribute("ZoneId", zone.Id)
 
 	local x = math.random(-CORRIDOR_HALF_W, CORRIDOR_HALF_W)
 	local z = zone.StartZ + 6 + math.random() * (zone.Length - 12)
-	local basePos = Vector3.new(x, SPAWN_HEIGHT_Y + config.Scale.Y * 0.58, z)
+	local bbCF, bbSz = model:GetBoundingBox()
+	local pivotToBottom = model:GetPivot().Position.Y - (bbCF.Position.Y - bbSz.Y * 0.5)
+	local basePos = Vector3.new(x, SPAWN_HEIGHT_Y + math.max(0.4, pivotToBottom), z)
 
 	model:PivotTo(CFrame.new(basePos))
 	model.Parent = animalsFolder

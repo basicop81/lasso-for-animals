@@ -1,0 +1,12 @@
+# Roblox build artifacts
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/settings.json

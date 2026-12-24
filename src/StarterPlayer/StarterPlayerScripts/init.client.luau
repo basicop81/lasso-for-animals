@@ -10,12 +10,14 @@ local AudioController = require(script.Controllers.AudioController)
 local HUDController = require(script.Controllers.HUDController)
 local RollFXController = require(script.Controllers.RollFXController)
 local LassoToolController = require(script.Controllers.LassoToolController)
+local EventVFXController = require(script.Controllers.EventVFXController)
 local CaptureController = require(script.Controllers.CaptureController)
 
 AudioController.Init()
 local sg = HUDController.Init()
 RollFXController.Init(sg)
 LassoToolController.Init()
+EventVFXController.Init()
 CaptureController.Init(function(msg, col)
 	HUDController.Notify(msg, col)
 end)
@@ -24,6 +26,7 @@ Remotes.Event("StateUpdated").OnClientEvent:Connect(function(snap)
 	HUDController.Update(snap)
 	CaptureController.SetSnapshot(snap)
 	LassoToolController.SetSnapshot(snap)
+	EventVFXController.SetEvent(if snap.ActiveEvent then snap.ActiveEvent.Id else nil)
 end)
 
 Remotes.Event("CaptureResult").OnClientEvent:Connect(function(result)
@@ -69,8 +72,8 @@ Remotes.Event("RareCatchAnnouncement").OnClientEvent:Connect(function(message: s
 	RollFXController.ShowAnnouncement(message, color)
 end)
 
-Remotes.Event("EventUpdated").OnClientEvent:Connect(function()
-	-- Refreshed through regular StateUpdated snapshot
+Remotes.Event("EventUpdated").OnClientEvent:Connect(function(ev)
+	EventVFXController.SetEvent(if ev then ev.Id else nil)
 end)
 
 Remotes.Event("OpenShop").OnClientEvent:Connect(function()

@@ -66,7 +66,7 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 
 	-- Server-authoritative Dice Rolls & RNG
 	local diceRolls, baseLuck = Multipliers.RollDice(lasso.Dice)
-	local totalLuck = baseLuck * DataService.GetLuckBoostMultiplier(data)
+	local totalLuck = baseLuck * DataService.GetLuckBoostMultiplier(data, player)
 
 	local sizeId = Multipliers.RollSize(totalLuck)
 	local mutationId = Multipliers.RollMutation(totalLuck)

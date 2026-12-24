@@ -103,7 +103,12 @@ function EconomyService.RefreshPenDisplay(player: Player)
 	updatePenSign(
 		pen,
 		player.DisplayName .. "'s Ranch",
-		string.format("%d/%d | %s", count, data.PenCapacity, FormatNumber.PerSec(DataService.ComputeIncomePerSec(data)))
+		string.format(
+			"%d/%d | %s",
+			count,
+			data.PenCapacity,
+			FormatNumber.PerSec(DataService.ComputeIncomePerSec(data, player))
+		)
 	)
 end
 
@@ -293,7 +298,7 @@ function EconomyService.ClaimFreeChest(player: Player): (boolean, string)
 		return false, string.format("Chest ready in %dm %ds", math.floor(remaining / 60), remaining % 60)
 	end
 	data.LastFreeChestClaim = now
-	local bonusCash = math.max(150, math.floor(DataService.ComputeIncomePerSec(data) * 60))
+	local bonusCash = math.max(150, math.floor(DataService.ComputeIncomePerSec(data, player) * 60))
 	data.Cash += bonusCash
 	data.Boosts.CashEndTime = math.max(data.Boosts.CashEndTime, now) + 180
 	data.Boosts.LuckEndTime = math.max(data.Boosts.LuckEndTime, now) + 180
@@ -311,7 +316,7 @@ function EconomyService.Init(folder: Folder)
 			for _, player in Players:GetPlayers() do
 				local data = DataService.Get(player)
 				if data then
-					local income = DataService.ComputeIncomePerSec(data)
+					local income = DataService.ComputeIncomePerSec(data, player)
 					if income > 0 then
 						data.Cash += income
 						DataService.MarkDirty(player)

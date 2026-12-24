@@ -13,15 +13,24 @@ local RebirthService = require(script.Services.RebirthService)
 local TrainingService = require(script.Services.TrainingService)
 local CaptureService = require(script.Services.CaptureService)
 local AnimalSpawnerService = require(script.Services.AnimalSpawnerService)
+local EventService = require(script.Services.EventService)
+local MonetizationService = require(script.Services.MonetizationService)
 
 -- Build procedural world
 local world = WorldBuilder.Build()
 
 -- Init services
 DataService.StartAutoSave()
+DataService.SetGamepassMultiplierProvider(function(player: Player)
+	local cashMult = if MonetizationService.HasPass(player, "DoubleCash") then 2 else 1
+	local luckMult = if MonetizationService.HasPass(player, "DoubleLuck") then 2 else 1
+	return cashMult, luckMult
+end)
 AnimalSpawnerService.Init(world.AnimalsFolder)
 EconomyService.Init(world.PensFolder)
 TrainingService.Init(world.DummiesFolder)
+EventService.Init()
+MonetizationService.Init()
 
 -- Free Chest prompt
 world.ChestPrompt.Triggered:Connect(function(player: Player)
@@ -130,6 +139,7 @@ end
 -- Player lifecycle
 local function onPlayerAdded(player: Player)
 	DataService.Load(player)
+	MonetizationService.LoadPlayer(player)
 	EconomyService.AssignPen(player)
 
 	player.CharacterAdded:Connect(function()

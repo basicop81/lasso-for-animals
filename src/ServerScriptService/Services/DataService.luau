@@ -19,8 +19,9 @@ local profiles: { [number]: Types.PlayerData } = {}
 local dirtyFlags: { [number]: boolean } = {}
 local pendingOffline: { [number]: number } = {}
 
--- Optional hooks injected by EventService so global events scale cleanly
+-- Optional hooks injected by EventService / MonetizationService
 local eventMultiplierProvider: (() -> (number, number, number, Types.GlobalEventState?))? = nil
+local gamepassMultiplierProvider: ((Player) -> (number, number))? = nil
 
 local store: DataStore? = nil
 local studioDataStoreWarned = false
@@ -103,6 +104,10 @@ function DataService.SetEventMultiplierProvider(provider: () -> (number, number,
 	eventMultiplierProvider = provider
 end
 
+function DataService.SetGamepassMultiplierProvider(provider: (Player) -> (number, number))
+	gamepassMultiplierProvider = provider
+end
+
 function DataService.MarkDirty(player: Player)
 	dirtyFlags[player.UserId] = true
 end
@@ -152,10 +157,14 @@ function DataService.GetZoneProgress(effectiveRange: number): (string, string?, 
 	return current.Name, if nextZone then nextZone.Name else nil, if nextZone then nextZone.RangeRequired else nil
 end
 
-function DataService.GetCashBoostMultiplier(data: Types.PlayerData): number
+function DataService.GetCashBoostMultiplier(data: Types.PlayerData, player: Player?): number
 	local now = os.time()
 	local eventCash, _, _, _ = DataService.GetEventMultipliers()
-	return (if data.Boosts.CashEndTime > now then 2 else 1) * eventCash
+	local passCash = 1
+	if player and gamepassMultiplierProvider then
+		passCash, _ = gamepassMultiplierProvider(player)
+	end
+	return (if data.Boosts.CashEndTime > now then 2 else 1) * eventCash * passCash
 end
 
 function DataService.GetRangeBoostMultiplier(data: Types.PlayerData): number
@@ -164,13 +173,17 @@ function DataService.GetRangeBoostMultiplier(data: Types.PlayerData): number
 	return (if data.Boosts.RangeEndTime > now then 2 else 1) * eventRange
 end
 
-function DataService.GetLuckBoostMultiplier(data: Types.PlayerData): number
+function DataService.GetLuckBoostMultiplier(data: Types.PlayerData, player: Player?): number
 	local now = os.time()
 	local _, _, eventLuck, _ = DataService.GetEventMultipliers()
-	return (if data.Boosts.LuckEndTime > now then 2 else 1) * eventLuck
+	local passLuck = 1
+	if player and gamepassMultiplierProvider then
+		_, passLuck = gamepassMultiplierProvider(player)
+	end
+	return (if data.Boosts.LuckEndTime > now then 2 else 1) * eventLuck * passLuck
 end
 
-function DataService.ComputeIncomePerSec(data: Types.PlayerData): number
+function DataService.ComputeIncomePerSec(data: Types.PlayerData, player: Player?): number
 	local baseSum = 0
 	for _, animal in data.Animals do
 		if animal.Equipped then
@@ -179,7 +192,7 @@ function DataService.ComputeIncomePerSec(data: Types.PlayerData): number
 	end
 	local incomePct, _ = DataService.GetTrailBonuses(data)
 	local rebirthMult = Multipliers.GetRebirthMultiplier(data.Rebirths)
-	local boostMult = DataService.GetCashBoostMultiplier(data)
+	local boostMult = DataService.GetCashBoostMultiplier(data, player)
 	return baseSum * (1 + incomePct / 100) * rebirthMult * boostMult
 end
 
@@ -282,7 +295,7 @@ function DataService.BuildSnapshot(player: Player): Types.HudSnapshot?
 		Cash = data.Cash,
 		Range = data.Range,
 		EffectiveRange = effectiveRange,
-		IncomePerSec = DataService.ComputeIncomePerSec(data),
+		IncomePerSec = DataService.ComputeIncomePerSec(data, player),
 		Rebirths = data.Rebirths,
 		RebirthMultiplier = Multipliers.GetRebirthMultiplier(data.Rebirths),
 		NextRebirthCost = Multipliers.GetNextRebirthCost(data.Rebirths),

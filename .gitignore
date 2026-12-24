@@ -1,6 +1,4 @@
-# Roblox build artifacts
-*.rbxl
-*.rbxlx
+# Roblox lock / temp files (keep LassoForAnimals.rbxl tracked so the 3D world & 72 meshes ship in the repo!)
 *.rbxl.lock
 *.rbxlx.lock
 sourcemap.json

@@ -96,180 +96,202 @@ function AnimalSpawnerService.BuildAnimalModel(
 		end
 	end
 
-	-- Core chunky toy-style studded body
-	local body = Instance.new("Part")
-	body.Name = "Body"
-	body.Size = Vector3.new(s.X * 1.05, s.Y * 0.76, s.Z * 1.02)
-	body.Color = bodyColor
-	body.Material = material
-	body.Anchored = true
-	body.CanCollide = false
-	body.TopSurface = Enum.SurfaceType.Studs
-	body.BottomSurface = Enum.SurfaceType.Smooth
-	body.Parent = model
-	model.PrimaryPart = body
+	local heroFolder = ReplicatedStorage:FindFirstChild("HeroAnimalMeshes")
+	local heroTemplate = heroFolder and heroFolder:FindFirstChild(config.Id)
 
-	local bY = body.Size.Y * 0.5
-
-	-- Cute oversized chibi head positioned in front
-	local headSize = Vector3.new(s.X * 0.86, s.Y * 0.7, s.Z * 0.5)
-	local headOffset = CFrame.new(0, bY * 0.5, -body.Size.Z * 0.54)
-	local headPart = attachPart(model, body, "Head", headSize, headOffset, bodyColor, material)
-	headPart.TopSurface = Enum.SurfaceType.Studs
-
-	-- Snout / nose accent
-	local snoutOffset = headOffset * CFrame.new(0, -headSize.Y * 0.14, -headSize.Z * 0.54)
-	attachPart(
-		model,
-		body,
-		"Snout",
-		Vector3.new(headSize.X * 0.48, headSize.Y * 0.34, headSize.Z * 0.3),
-		snoutOffset,
-		accentColor,
-		trimMaterial
-	)
-
-	-- Expressive big glossy eyes + rosy cheeks + white eye sparkles
-	for _, side in { -1, 1 } do
-		local eyeOffset = headOffset * CFrame.new(side * headSize.X * 0.25, headSize.Y * 0.15, -headSize.Z * 0.5)
-		attachPart(
-			model,
-			body,
-			"Eye",
-			Vector3.new(headSize.X * 0.21, headSize.Y * 0.24, 0.2 * scaleFactor),
-			eyeOffset,
-			Color3.fromRGB(16, 18, 24),
-			Enum.Material.SmoothPlastic,
-			Enum.PartType.Ball
-		)
-		local glintOffset = eyeOffset * CFrame.new(side * 0.05 * scaleFactor, 0.08 * scaleFactor, -0.1 * scaleFactor)
-		attachPart(
-			model,
-			body,
-			"EyeGlint",
-			Vector3.new(0.14 * scaleFactor, 0.14 * scaleFactor, 0.12 * scaleFactor),
-			glintOffset,
-			Color3.new(1, 1, 1),
-			Enum.Material.Neon,
-			Enum.PartType.Ball
-		)
-		local cheekOffset = headOffset * CFrame.new(side * headSize.X * 0.34, -headSize.Y * 0.1, -headSize.Z * 0.48)
-		attachPart(
-			model,
-			body,
-			"Cheek",
-			Vector3.new(headSize.X * 0.16, headSize.Y * 0.11, 0.12 * scaleFactor),
-			cheekOffset,
-			Color3.fromRGB(255, 130, 155),
-			Enum.Material.SmoothPlastic,
-			Enum.PartType.Ball
-		)
+	local body: BasePart? = nil
+	if heroTemplate and heroTemplate:IsA("Model") then
+		local cloned = heroTemplate:Clone()
+		cloned.Name = config.Name
+		local parts = {}
+		for _, d in cloned:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				if mutation and mutation ~= "None" then
+					d.Color = bodyColor
+					d.Material = material
+				end
+				table.insert(parts, d)
+			end
+		end
+		if #parts > 0 then
+			body = parts[1]
+			cloned.PrimaryPart = body
+			cloned:ScaleTo(math.max(0.25, scaleFactor))
+			model = cloned
+		end
 	end
 
-	-- Biome-specific silhouette features
-	if isAquatic(config.ZoneId) then
-		-- Side fins & dorsal fin instead of legs
-		for _, side in { -1, 1 } do
-			attachPart(
-				model,
-				body,
-				"Fin",
-				Vector3.new(s.X * 0.42, s.Y * 0.16, s.Z * 0.35),
-				CFrame.new(side * (body.Size.X * 0.58), -bY * 0.2, 0) * CFrame.Angles(0, 0, side * math.rad(-22)),
-				accentColor,
-				trimMaterial
-			)
-		end
+	if not body then
+		-- Core chunky toy-style studded body (fallback for biomes without a custom mesh yet)
+		local p = Instance.new("Part")
+		p.Name = "Body"
+		p.Size = Vector3.new(s.X * 1.05, s.Y * 0.76, s.Z * 1.02)
+		p.Color = bodyColor
+		p.Material = material
+		p.Anchored = true
+		p.CanCollide = false
+		p.TopSurface = Enum.SurfaceType.Studs
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = model
+		model.PrimaryPart = p
+		body = p
+
+		local bY = body.Size.Y * 0.5
+		local headSize = Vector3.new(s.X * 0.86, s.Y * 0.7, s.Z * 0.5)
+		local headOffset = CFrame.new(0, bY * 0.5, -body.Size.Z * 0.54)
+		local headPart = attachPart(model, body, "Head", headSize, headOffset, bodyColor, material)
+		headPart.TopSurface = Enum.SurfaceType.Studs
+
+		local snoutOffset = headOffset * CFrame.new(0, -headSize.Y * 0.14, -headSize.Z * 0.54)
 		attachPart(
 			model,
 			body,
-			"DorsalFin",
-			Vector3.new(s.X * 0.14, s.Y * 0.44, s.Z * 0.38),
-			CFrame.new(0, bY + s.Y * 0.18, 0) * CFrame.Angles(math.rad(-18), 0, 0),
+			"Snout",
+			Vector3.new(headSize.X * 0.48, headSize.Y * 0.34, headSize.Z * 0.3),
+			snoutOffset,
 			accentColor,
 			trimMaterial
 		)
-	else
-		-- 4 cute legs
-		local legSize = Vector3.new(s.X * 0.24, s.Y * 0.36, s.Z * 0.2)
-		local legY = -bY - legSize.Y * 0.36
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				attachPart(
-					model,
-					body,
-					"Leg",
-					legSize,
-					CFrame.new(sx * body.Size.X * 0.3, legY, sz * body.Size.Z * 0.3),
-					accentColor,
-					material
-				)
-			end
-		end
-	end
 
-	-- Ears / Antennae / Horns / Crown
-	if isSciFiOrAlien(config.ZoneId) then
 		for _, side in { -1, 1 } do
-			local stem = headOffset * CFrame.new(side * headSize.X * 0.28, headSize.Y * 0.65, 0)
+			local eyeOffset = headOffset * CFrame.new(side * headSize.X * 0.25, headSize.Y * 0.15, -headSize.Z * 0.5)
 			attachPart(
 				model,
 				body,
-				"Antenna",
-				Vector3.new(0.18 * scaleFactor, headSize.Y * 0.55, 0.18 * scaleFactor),
-				stem,
-				accentColor,
-				Enum.Material.Neon
+				"Eye",
+				Vector3.new(headSize.X * 0.21, headSize.Y * 0.24, 0.2 * scaleFactor),
+				eyeOffset,
+				Color3.fromRGB(16, 18, 24),
+				Enum.Material.SmoothPlastic,
+				Enum.PartType.Ball
 			)
+			local glintOffset = eyeOffset
+				* CFrame.new(side * 0.05 * scaleFactor, 0.08 * scaleFactor, -0.1 * scaleFactor)
 			attachPart(
 				model,
 				body,
-				"AntennaTip",
-				Vector3.new(0.38 * scaleFactor, 0.38 * scaleFactor, 0.38 * scaleFactor),
-				stem * CFrame.new(0, headSize.Y * 0.32, 0),
-				accentColor,
+				"EyeGlint",
+				Vector3.new(0.14 * scaleFactor, 0.14 * scaleFactor, 0.12 * scaleFactor),
+				glintOffset,
+				Color3.new(1, 1, 1),
 				Enum.Material.Neon,
 				Enum.PartType.Ball
 			)
-		end
-	elseif isMythOrRoyal(config.ZoneId) then
-		-- Tiny glowing royal crown / crest
-		attachPart(
-			model,
-			body,
-			"Crown",
-			Vector3.new(headSize.X * 0.58, headSize.Y * 0.3, headSize.Z * 0.48),
-			headOffset * CFrame.new(0, headSize.Y * 0.56, 0),
-			Color3.fromRGB(255, 220, 65),
-			Enum.Material.Neon
-		)
-	else
-		-- Classic ears / horns
-		for _, side in { -1, 1 } do
+			local cheekOffset = headOffset * CFrame.new(side * headSize.X * 0.34, -headSize.Y * 0.1, -headSize.Z * 0.48)
 			attachPart(
 				model,
 				body,
-				"Ear",
-				Vector3.new(headSize.X * 0.24, headSize.Y * 0.42, headSize.Z * 0.22),
-				headOffset
-					* CFrame.new(side * headSize.X * 0.34, headSize.Y * 0.54, headSize.Z * 0.08)
-					* CFrame.Angles(0, 0, side * math.rad(-14)),
+				"Cheek",
+				Vector3.new(headSize.X * 0.16, headSize.Y * 0.11, 0.12 * scaleFactor),
+				cheekOffset,
+				Color3.fromRGB(255, 130, 155),
+				Enum.Material.SmoothPlastic,
+				Enum.PartType.Ball
+			)
+		end
+
+		if isAquatic(config.ZoneId) then
+			for _, side in { -1, 1 } do
+				attachPart(
+					model,
+					body,
+					"Fin",
+					Vector3.new(s.X * 0.42, s.Y * 0.16, s.Z * 0.35),
+					CFrame.new(side * (body.Size.X * 0.58), -bY * 0.2, 0) * CFrame.Angles(0, 0, side * math.rad(-22)),
+					accentColor,
+					trimMaterial
+				)
+			end
+			attachPart(
+				model,
+				body,
+				"DorsalFin",
+				Vector3.new(s.X * 0.14, s.Y * 0.44, s.Z * 0.38),
+				CFrame.new(0, bY + s.Y * 0.18, 0) * CFrame.Angles(math.rad(-18), 0, 0),
 				accentColor,
 				trimMaterial
 			)
+		else
+			local legSize = Vector3.new(s.X * 0.24, s.Y * 0.36, s.Z * 0.2)
+			local legY = -bY - legSize.Y * 0.36
+			for _, sx in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					attachPart(
+						model,
+						body,
+						"Leg",
+						legSize,
+						CFrame.new(sx * body.Size.X * 0.3, legY, sz * body.Size.Z * 0.3),
+						accentColor,
+						material
+					)
+				end
+			end
 		end
+
+		if isSciFiOrAlien(config.ZoneId) then
+			for _, side in { -1, 1 } do
+				local stem = headOffset * CFrame.new(side * headSize.X * 0.28, headSize.Y * 0.65, 0)
+				attachPart(
+					model,
+					body,
+					"Antenna",
+					Vector3.new(0.18 * scaleFactor, headSize.Y * 0.55, 0.18 * scaleFactor),
+					stem,
+					accentColor,
+					Enum.Material.Neon
+				)
+				attachPart(
+					model,
+					body,
+					"AntennaTip",
+					Vector3.new(0.38 * scaleFactor, 0.38 * scaleFactor, 0.38 * scaleFactor),
+					stem * CFrame.new(0, headSize.Y * 0.32, 0),
+					accentColor,
+					Enum.Material.Neon,
+					Enum.PartType.Ball
+				)
+			end
+		elseif isMythOrRoyal(config.ZoneId) then
+			attachPart(
+				model,
+				body,
+				"Crown",
+				Vector3.new(headSize.X * 0.58, headSize.Y * 0.3, headSize.Z * 0.48),
+				headOffset * CFrame.new(0, headSize.Y * 0.56, 0),
+				Color3.fromRGB(255, 220, 65),
+				Enum.Material.Neon
+			)
+		else
+			for _, side in { -1, 1 } do
+				attachPart(
+					model,
+					body,
+					"Ear",
+					Vector3.new(headSize.X * 0.24, headSize.Y * 0.42, headSize.Z * 0.22),
+					headOffset
+						* CFrame.new(side * headSize.X * 0.34, headSize.Y * 0.54, headSize.Z * 0.08)
+						* CFrame.Angles(0, 0, side * math.rad(-14)),
+					accentColor,
+					trimMaterial
+				)
+			end
+		end
+
+		attachPart(
+			model,
+			body,
+			"Tail",
+			Vector3.new(s.X * 0.22, s.Y * 0.22, s.Z * 0.34),
+			CFrame.new(0, bY * 0.25, body.Size.Z * 0.55) * CFrame.Angles(math.rad(28), 0, 0),
+			accentColor,
+			trimMaterial
+		)
 	end
 
-	-- Tail
-	attachPart(
-		model,
-		body,
-		"Tail",
-		Vector3.new(s.X * 0.22, s.Y * 0.22, s.Z * 0.34),
-		CFrame.new(0, bY * 0.25, body.Size.Z * 0.55) * CFrame.Angles(math.rad(28), 0, 0),
-		accentColor,
-		trimMaterial
-	)
+	local finalBody = body :: BasePart
 
 	-- Sparkle aura for mutations or high-tier rarities
 	local rarityColor = Multipliers.RarityColors[config.Rarity] or Color3.new(1, 1, 1)
@@ -295,13 +317,13 @@ function AnimalSpawnerService.BuildAnimalModel(
 			NumberSequenceKeypoint.new(0, 0.38 * scaleFactor),
 			NumberSequenceKeypoint.new(1, 0),
 		})
-		emitter.Parent = body
+		emitter.Parent = finalBody
 
 		local light = Instance.new("PointLight")
 		light.Color = auraColor
 		light.Brightness = 1.6
 		light.Range = 9
-		light.Parent = body
+		light.Parent = finalBody
 	end
 
 	-- Overhead stud-sized label (scales cleanly with distance, no overlapping giant text!)
@@ -310,7 +332,7 @@ function AnimalSpawnerService.BuildAnimalModel(
 	bb.StudsOffset = Vector3.new(0, s.Y * 0.85 + 1.8, 0)
 	bb.LightInfluence = 0
 	bb.MaxDistance = 85
-	bb.Parent = body
+	bb.Parent = finalBody
 
 	local nameLbl = Instance.new("TextLabel")
 	nameLbl.Size = UDim2.fromScale(1, 0.58)

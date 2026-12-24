@@ -1,5 +1,6 @@
 --!strict
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -8,11 +9,13 @@ local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
 local AudioController = require(script.Controllers.AudioController)
 local HUDController = require(script.Controllers.HUDController)
 local RollFXController = require(script.Controllers.RollFXController)
+local LassoToolController = require(script.Controllers.LassoToolController)
 local CaptureController = require(script.Controllers.CaptureController)
 
 AudioController.Init()
 local sg = HUDController.Init()
 RollFXController.Init(sg)
+LassoToolController.Init()
 CaptureController.Init(function(msg, col)
 	HUDController.Notify(msg, col)
 end)
@@ -20,6 +23,7 @@ end)
 Remotes.Event("StateUpdated").OnClientEvent:Connect(function(snap)
 	HUDController.Update(snap)
 	CaptureController.SetSnapshot(snap)
+	LassoToolController.SetSnapshot(snap)
 end)
 
 Remotes.Event("CaptureResult").OnClientEvent:Connect(function(result)
@@ -36,6 +40,16 @@ Remotes.Event("CaptureResult").OnClientEvent:Connect(function(result)
 		)
 	AudioController.Play(if isRare then "RareCatch" else "Catch")
 	RollFXController.ShowCapture(result)
+
+	local char = Players.LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if hrp and result and result.Animal then
+		CaptureController.SpawnFloatingText(
+			hrp.Position + Vector3.new(0, 4.5, 4),
+			"+" .. FormatNumber.PerSec(result.Animal.IncomePerSec),
+			Color3.fromRGB(95, 255, 115)
+		)
+	end
 end)
 
 Remotes.Event("Notification").OnClientEvent:Connect(function(msg, col)
@@ -65,18 +79,18 @@ task.spawn(function()
 	if snap then
 		HUDController.Update(snap)
 		CaptureController.SetSnapshot(snap)
+		LassoToolController.SetSnapshot(snap)
 	end
 end)
 
 -- Orient player camera straight down the biome corridor (+Z) on spawn
-local Players = game:GetService("Players")
 local function aimCameraDownCorridor()
 	local char = Players.LocalPlayer.Character
 	local hrp = char and char:WaitForChild("HumanoidRootPart", 5) :: BasePart?
 	local cam = workspace.CurrentCamera
 	if hrp and cam then
 		hrp.CFrame = CFrame.lookAt(hrp.Position, Vector3.new(0, hrp.Position.Y, 120))
-		cam.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(0, 6, -12), Vector3.new(0, 4, 80))
+		cam.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(2, 6, -11), Vector3.new(-3, 4, 95))
 	end
 end
 if Players.LocalPlayer.Character then

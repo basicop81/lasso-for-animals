@@ -11,6 +11,7 @@ local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local AudioController = require(script.Parent.AudioController)
+local LassoToolController = require(script.Parent.LassoToolController)
 
 local localPlayer = Players.LocalPlayer
 local mouse = localPlayer:GetMouse()
@@ -23,6 +24,48 @@ local hoveredModel: Model? = nil
 local rangeBar: Part? = nil
 local rangeBillboardLabel: TextLabel? = nil
 local busy = false
+local fireDummyBasePos: Vector3? = nil
+
+function CaptureController.SpawnFloatingText(worldPos: Vector3, text: string, color: Color3)
+	local anchor = Instance.new("Part")
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	local jitter = Vector3.new((math.random() - 0.5) * 2.4, 0, (math.random() - 0.5) * 1.4)
+	anchor.Position = worldPos + jitter
+	anchor.Parent = workspace
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(7.5, 2.4)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Parent = anchor
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.FredokaOne
+	lbl.TextScaled = true
+	lbl.Text = text
+	lbl.TextColor3 = color
+	lbl.TextStrokeTransparency = 0.08
+	lbl.TextStrokeColor3 = Color3.fromRGB(20, 14, 18)
+	lbl.Parent = bb
+
+	TweenService:Create(anchor, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = anchor.Position + Vector3.new(0, 5.2, 0),
+	}):Play()
+	task.delay(0.35, function()
+		TweenService:Create(lbl, TweenInfo.new(0.4, Enum.EasingStyle.Linear), {
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}):Play()
+	end)
+	task.delay(0.8, function()
+		anchor:Destroy()
+	end)
+end
 
 function CaptureController.SetSnapshot(snap: Types.HudSnapshot)
 	currentEffectiveRange = snap.EffectiveRange or (snap.Range * (1 + (snap.TrailRangeBonus or 0) / 100))
@@ -54,7 +97,7 @@ local function findDummyModel(part: BasePart?): Model?
 		return nil
 	end
 	local model = part:FindFirstAncestorOfClass("Model")
-	if model and model:GetAttribute("DummyId") ~= nil then
+	if model and (model:GetAttribute("DummyId") ~= nil or model.Name == "HeroFireDummy") then
 		return model
 	end
 	return nil
@@ -272,17 +315,30 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 			playLassoArc(startPos, targetPos, color, ghostColor, ghostScale)
 			if userId == localPlayer.UserId then
 				AudioController.Play("Throw")
+				LassoToolController.TriggerWhip()
 				punchCameraFOV()
 			end
 		end
 	)
 
-	-- Update hover highlight & subtle reach-bar pulse every frame
+	-- Update hover highlight, reach-bar pulse, and floating HeroFireDummy bob!
 	local pulseT = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		pulseT += dt
 		if rangeBar then
 			rangeBar.Transparency = 0.2 + math.sin(pulseT * 4) * 0.14
+		end
+		local lw = workspace:FindFirstChild("LassoWorld")
+		local fireDummy = lw and lw:FindFirstChild("HeroFireDummy")
+		if fireDummy and fireDummy:IsA("Model") then
+			if not fireDummyBasePos then
+				fireDummyBasePos = fireDummy:GetPivot().Position
+			end
+			local bobY = math.sin(pulseT * 3.1) * 0.55
+			fireDummy:PivotTo(
+				CFrame.new(fireDummyBasePos + Vector3.new(0, bobY, 0))
+					* CFrame.Angles(0, math.sin(pulseT * 1.4) * 0.18, 0)
+			)
 		end
 		if not hoverHighlight then
 			return
@@ -340,18 +396,21 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 		local dummyModel = findDummyModel(target)
 		if dummyModel then
 			local dummyId = dummyModel:GetAttribute("DummyId")
+			if dummyModel.Name == "HeroFireDummy" and typeof(dummyId) ~= "string" then
+				dummyId = "BEST"
+			end
 			if typeof(dummyId) == "string" then
+				LassoToolController.TriggerWhip()
 				task.spawn(function()
 					local ok, msg = Remotes.Function("TrainOnDummy"):InvokeServer(dummyId)
 					if ok then
 						AudioController.Play("DummyHit")
-						spawnImpactBurst(
-							dummyModel:GetPivot().Position + Vector3.new(0, 2, 0),
-							Color3.fromRGB(115, 225, 255)
-						)
+						local hitPos = dummyModel:GetPivot().Position + Vector3.new(0, 3.2, 0)
+						spawnImpactBurst(hitPos, Color3.fromRGB(255, 165, 45))
+						CaptureController.SpawnFloatingText(hitPos, msg or "+Range!", Color3.fromRGB(255, 224, 65))
 					elseif msg and msg ~= "Cooldown" then
 						AudioController.Play("Error")
-						onNotify(msg, Color3.fromRGB(255, 130, 115))
+						onNotify(msg, Color3.fromRGB(255, 120, 115))
 					end
 				end)
 			end

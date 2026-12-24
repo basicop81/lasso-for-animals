@@ -35,18 +35,23 @@ end
 
 function TrainingService.BuyOrTrainDummy(player: Player, dummyId: string): (boolean, string)
 	local data = DataService.Get(player)
-	local dummy = Dummies.ById[dummyId]
-	if not data or not dummy then
+	if not data then
+		return false, "Data not loaded"
+	end
+	local dummy = if dummyId == "BEST" then TrainingService.GetBestUnlockedDummy(player) else Dummies.ById[dummyId]
+	if not dummy then
 		return false, "Invalid dummy"
 	end
+	local resolvedId = dummy.Id
 
 	-- Unlock first if not owned
-	if not data.UnlockedDummies[dummyId] then
+	if not data.UnlockedDummies[resolvedId] then
 		if data.Cash < dummy.Price then
 			return false, "Need " .. FormatNumber.Cash(dummy.Price) .. " to unlock " .. dummy.Name
 		end
 		data.Cash -= dummy.Price
-		data.UnlockedDummies[dummyId] = true
+		data.UnlockedDummies[resolvedId] = true
+		DataService.MarkDirty(player)
 		EconomyService.PushSnapshot(player)
 		EconomyService.Notify(player, "Unlocked " .. dummy.Name .. "!", Color3.fromRGB(115, 255, 130))
 		return true, "Unlocked " .. dummy.Name .. "!"
@@ -63,8 +68,9 @@ function TrainingService.BuyOrTrainDummy(player: Player, dummyId: string): (bool
 	local gain =
 		math.max(1, math.floor(dummy.RangePerHit * (1 + rangePct / 100) * DataService.GetRangeBoostMultiplier(data)))
 	data.Range += gain
+	DataService.MarkDirty(player)
 
-	Remotes.Event("TrainFeedback"):FireClient(player, gain, dummy.Id)
+	Remotes.Event("TrainFeedback"):FireClient(player, gain, resolvedId)
 	EconomyService.PushSnapshot(player)
 	return true, "+" .. FormatNumber.Abbreviate(gain) .. " Range"
 end

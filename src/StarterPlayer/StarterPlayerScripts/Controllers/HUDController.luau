@@ -24,6 +24,7 @@ local cashLbl: TextLabel? = nil
 local rateLbl: TextLabel? = nil
 local rangeLbl: TextLabel? = nil
 local rebirthLbl: TextLabel? = nil
+local nextZoneTitleLbl: TextLabel? = nil
 local progressFill: Frame? = nil
 local progressLbl: TextLabel? = nil
 local boostLbl: TextLabel? = nil
@@ -55,13 +56,19 @@ local function makeButton(parent: Instance, text: string, color: Color3, size: U
 	b.Text = text
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.TextScaled = true
+	b.TextStrokeTransparency = 0.2
+	b.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
 	b.AutoButtonColor = true
 	b.Parent = parent
-	styleCorner(b, 10)
+	styleCorner(b, 12)
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Color3.fromRGB(20, 24, 34)
+	stroke.Thickness = 3
+	stroke.Color = Color3.fromRGB(16, 18, 26)
 	stroke.Parent = b
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 215))
+	grad.Parent = b
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 6)
 	pad.PaddingRight = UDim.new(0, 6)
@@ -461,74 +468,153 @@ function HUDController.Init(): ScreenGui
 	sg.ResetOnSpawn = false
 	sg.Parent = localPlayer:WaitForChild("PlayerGui")
 
-	-- Top stats bar
-	local topBar = Instance.new("Frame")
-	topBar.Size = UDim2.fromOffset(580, 54)
-	topBar.Position = UDim2.new(0.5, -290, 0, 10)
-	topBar.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	topBar.BackgroundTransparency = 0.1
-	topBar.Parent = sg
-	styleCorner(topBar, 14)
+	-- TOP CENTER: Iconic bold RANGE header + sleek dark-bordered NEXT: <BIOME> progress bar!
+	local rHeader = Instance.new("TextLabel")
+	rHeader.Size = UDim2.fromOffset(380, 42)
+	rHeader.Position = UDim2.new(0.5, -190, 0, 8)
+	rHeader.BackgroundTransparency = 1
+	rHeader.Font = Enum.Font.FredokaOne
+	rHeader.TextScaled = true
+	rHeader.TextColor3 = Color3.fromRGB(255, 255, 255)
+	rHeader.TextStrokeTransparency = 0.05
+	rHeader.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
+	rHeader.Text = "RANGE: 0"
+	rHeader.Parent = sg
+	rangeLbl = rHeader
 
-	local function makeStat(name: string, xScale: number, col: Color3): TextLabel
-		local lbl = Instance.new("TextLabel")
-		lbl.Name = name
-		lbl.Size = UDim2.new(0.24, -4, 0.8, 0)
-		lbl.Position = UDim2.new(xScale, 6, 0.1, 0)
-		lbl.BackgroundTransparency = 1
-		lbl.Font = Enum.Font.FredokaOne
-		lbl.TextScaled = true
-		lbl.TextColor3 = col
-		lbl.Text = "0"
-		lbl.Parent = topBar
-		return lbl
-	end
+	local nextTitle = Instance.new("TextLabel")
+	nextTitle.Size = UDim2.fromOffset(260, 22)
+	nextTitle.Position = UDim2.new(0.5, -130, 0, 50)
+	nextTitle.BackgroundTransparency = 1
+	nextTitle.Font = Enum.Font.FredokaOne
+	nextTitle.TextScaled = true
+	nextTitle.TextColor3 = Color3.fromRGB(255, 105, 95)
+	nextTitle.TextStrokeTransparency = 0.1
+	nextTitle.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
+	nextTitle.Text = "NEXT: FOREST"
+	nextTitle.Parent = sg
+	nextZoneTitleLbl = nextTitle
 
-	cashLbl = makeStat("Cash", 0.0, Color3.fromRGB(115, 255, 130))
-	rateLbl = makeStat("Rate", 0.25, Color3.fromRGB(255, 225, 90))
-	rangeLbl = makeStat("Range", 0.50, Color3.fromRGB(100, 210, 255))
-	rebirthLbl = makeStat("Rebirth", 0.75, Color3.fromRGB(215, 130, 255))
-
-	-- Audio mute toggle beside top bar
-	local mBtn = makeButton(sg, "SFX", Color3.fromRGB(60, 72, 98), UDim2.fromOffset(56, 40), UDim2.new(0.5, 300, 0, 17))
-	mBtn.MouseButton1Click:Connect(function()
-		local isMuted = AudioController.ToggleMute()
-		mBtn.Text = if isMuted then "MUTE" else "SFX"
-		mBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(175, 65, 70) else Color3.fromRGB(60, 72, 98)
-	end)
-	muteBtn = mBtn
-
-	-- Next-biome range progress bar
 	local pBack = Instance.new("Frame")
-	pBack.Size = UDim2.fromOffset(390, 20)
-	pBack.Position = UDim2.new(0.5, -195, 0, 69)
-	pBack.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	pBack.BackgroundTransparency = 0.15
+	pBack.Size = UDim2.fromOffset(390, 26)
+	pBack.Position = UDim2.new(0.5, -195, 0, 74)
+	pBack.BackgroundColor3 = Color3.fromRGB(28, 30, 42)
 	pBack.Parent = sg
-	styleCorner(pBack, 10)
+	styleCorner(pBack, 13)
+	local pStroke = Instance.new("UIStroke")
+	pStroke.Thickness = 3
+	pStroke.Color = Color3.fromRGB(16, 18, 26)
+	pStroke.Parent = pBack
 
 	local pFill = Instance.new("Frame")
 	pFill.Size = UDim2.fromScale(0, 1)
-	pFill.BackgroundColor3 = Color3.fromRGB(70, 225, 145)
+	pFill.BackgroundColor3 = Color3.fromRGB(245, 72, 66)
 	pFill.Parent = pBack
-	styleCorner(pFill, 10)
+	styleCorner(pFill, 13)
+	local pGrad = Instance.new("UIGradient")
+	pGrad.Color = ColorSequence.new(Color3.fromRGB(255, 88, 68), Color3.fromRGB(255, 195, 48))
+	pGrad.Parent = pFill
 	progressFill = pFill
 
 	local pText = Instance.new("TextLabel")
-	pText.Size = UDim2.fromScale(1, 1)
+	pText.Size = UDim2.fromScale(1, 0.85)
+	pText.Position = UDim2.fromScale(0, 0.08)
 	pText.BackgroundTransparency = 1
-	pText.Font = Enum.Font.GothamBlack
+	pText.Font = Enum.Font.FredokaOne
 	pText.TextScaled = true
 	pText.TextColor3 = Color3.new(1, 1, 1)
-	pText.TextStrokeTransparency = 0.35
-	pText.Text = "Farm"
+	pText.TextStrokeTransparency = 0.15
+	pText.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
+	pText.Text = "0 / 25"
 	pText.Parent = pBack
 	progressLbl = pText
+
+	-- TOP RIGHT: Sleek Cash / $/s / Rebirth pills
+	local statsBox = Instance.new("Frame")
+	statsBox.Size = UDim2.fromOffset(230, 74)
+	statsBox.Position = UDim2.new(1, -244, 0, 12)
+	statsBox.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+	statsBox.BackgroundTransparency = 0.16
+	statsBox.Parent = sg
+	styleCorner(statsBox, 12)
+	local sbStroke = Instance.new("UIStroke")
+	sbStroke.Thickness = 2.5
+	sbStroke.Color = Color3.fromRGB(16, 18, 26)
+	sbStroke.Parent = statsBox
+
+	local cLbl = Instance.new("TextLabel")
+	cLbl.Size = UDim2.new(1, -16, 0, 26)
+	cLbl.Position = UDim2.fromOffset(8, 4)
+	cLbl.BackgroundTransparency = 1
+	cLbl.Font = Enum.Font.FredokaOne
+	cLbl.TextScaled = true
+	cLbl.TextXAlignment = Enum.TextXAlignment.Right
+	cLbl.TextColor3 = Color3.fromRGB(95, 255, 115)
+	cLbl.TextStrokeTransparency = 0.2
+	cLbl.Text = "$0"
+	cLbl.Parent = statsBox
+	cashLbl = cLbl
+
+	local rtLbl = Instance.new("TextLabel")
+	rtLbl.Size = UDim2.new(1, -16, 0, 20)
+	rtLbl.Position = UDim2.fromOffset(8, 30)
+	rtLbl.BackgroundTransparency = 1
+	rtLbl.Font = Enum.Font.FredokaOne
+	rtLbl.TextScaled = true
+	rtLbl.TextXAlignment = Enum.TextXAlignment.Right
+	rtLbl.TextColor3 = Color3.fromRGB(255, 224, 72)
+	rtLbl.TextStrokeTransparency = 0.2
+	rtLbl.Text = "$0/s"
+	rtLbl.Parent = statsBox
+	rateLbl = rtLbl
+
+	local rbLbl = Instance.new("TextLabel")
+	rbLbl.Size = UDim2.new(1, -16, 0, 18)
+	rbLbl.Position = UDim2.fromOffset(8, 51)
+	rbLbl.BackgroundTransparency = 1
+	rbLbl.Font = Enum.Font.GothamBlack
+	rbLbl.TextScaled = true
+	rbLbl.TextXAlignment = Enum.TextXAlignment.Right
+	rbLbl.TextColor3 = Color3.fromRGB(220, 130, 255)
+	rbLbl.Text = "REBIRTH 0"
+	rbLbl.Parent = statsBox
+	rebirthLbl = rbLbl
+
+	-- LEFT SIDE: Chunky floating icon buttons matching reference style!
+	local sideCol = Instance.new("Frame")
+	sideCol.Size = UDim2.fromOffset(92, 230)
+	sideCol.Position = UDim2.new(0, 14, 0.5, -115)
+	sideCol.BackgroundTransparency = 1
+	sideCol.Parent = sg
+	local sideLayout = Instance.new("UIListLayout")
+	sideLayout.Padding = UDim.new(0, 10)
+	sideLayout.Parent = sideCol
+
+	makeButton(sideCol, "SHOP", Color3.fromRGB(245, 72, 92), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
+		function()
+			HUDController.OpenTab("Shop")
+		end
+	)
+	makeButton(sideCol, "INDEX", Color3.fromRGB(58, 168, 252), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
+		function()
+			HUDController.OpenTab("Index")
+		end
+	)
+	makeButton(sideCol, "PETS", Color3.fromRGB(255, 132, 180), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
+		function()
+			HUDController.OpenTab("Pets")
+		end
+	)
+	makeButton(sideCol, "REBIRTH", Color3.fromRGB(178, 92, 255), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
+		function()
+			HUDController.OpenTab("Rebirth")
+		end
+	)
 
 	-- Active global event banner
 	local evLbl = Instance.new("TextLabel")
 	evLbl.Size = UDim2.fromOffset(420, 26)
-	evLbl.Position = UDim2.new(0.5, -210, 0, 94)
+	evLbl.Position = UDim2.new(0.5, -210, 0, 106)
 	evLbl.BackgroundColor3 = Color3.fromRGB(255, 185, 45)
 	evLbl.Font = Enum.Font.GothamBlack
 	evLbl.TextScaled = true
@@ -554,28 +640,28 @@ function HUDController.Init(): ScreenGui
 	-- Notification toast
 	local nLbl = Instance.new("TextLabel")
 	nLbl.Size = UDim2.fromOffset(440, 30)
-	nLbl.Position = UDim2.new(0.5, -220, 0, 124)
+	nLbl.Position = UDim2.new(0.5, -220, 0, 136)
 	nLbl.BackgroundTransparency = 1
 	nLbl.Font = Enum.Font.FredokaOne
 	nLbl.TextScaled = true
-	nLbl.TextStrokeTransparency = 0.2
+	nLbl.TextStrokeTransparency = 0.15
 	nLbl.Visible = false
 	nLbl.Parent = sg
 	notifyLbl = nLbl
 
-	-- Bottom action bar
+	-- BOTTOM CENTER: Crisp action buttons (Equip Best & Auto Train)
 	local bot = Instance.new("Frame")
-	bot.Size = UDim2.fromOffset(690, 56)
-	bot.Position = UDim2.new(0.5, -345, 1, -70)
+	bot.Size = UDim2.fromOffset(300, 52)
+	bot.Position = UDim2.new(0.5, -150, 1, -66)
 	bot.BackgroundTransparency = 1
 	bot.Parent = sg
 	local bl = Instance.new("UIListLayout")
 	bl.FillDirection = Enum.FillDirection.Horizontal
 	bl.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	bl.Padding = UDim.new(0, 8)
+	bl.Padding = UDim.new(0, 10)
 	bl.Parent = bot
 
-	makeButton(bot, "EQUIP BEST", Color3.fromRGB(70, 195, 95), UDim2.fromOffset(118, 46)).MouseButton1Click:Connect(
+	makeButton(bot, "EQUIP BEST", Color3.fromRGB(64, 212, 82), UDim2.fromOffset(138, 46)).MouseButton1Click:Connect(
 		function()
 			local _, msg = Remotes.Function("EquipBest"):InvokeServer()
 			AudioController.Play("Buy")
@@ -583,7 +669,7 @@ function HUDController.Init(): ScreenGui
 		end
 	)
 
-	local ab = makeButton(bot, "AUTO TRAIN", Color3.fromRGB(65, 145, 240), UDim2.fromOffset(118, 46))
+	local ab = makeButton(bot, "AUTO TRAIN", Color3.fromRGB(58, 152, 248), UDim2.fromOffset(138, 46))
 	ab.MouseButton1Click:Connect(function()
 		local _, msg = Remotes.Function("ToggleAutoTrain"):InvokeServer()
 		AudioController.Play("Click")
@@ -591,24 +677,14 @@ function HUDController.Init(): ScreenGui
 	end)
 	autoBtn = ab
 
-	makeButton(bot, "SHOP", Color3.fromRGB(240, 165, 45), UDim2.fromOffset(96, 46)).MouseButton1Click:Connect(function()
-		HUDController.OpenTab("Shop")
+	-- BOTTOM RIGHT: Audio mute toggle
+	local mBtn = makeButton(sg, "SFX", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(64, 40), UDim2.new(1, -78, 1, -54))
+	mBtn.MouseButton1Click:Connect(function()
+		local isMuted = AudioController.ToggleMute()
+		mBtn.Text = if isMuted then "MUTE" else "SFX"
+		mBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(205, 62, 68) else Color3.fromRGB(52, 62, 82)
 	end)
-	makeButton(bot, "PETS", Color3.fromRGB(255, 110, 155), UDim2.fromOffset(96, 46)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Pets")
-		end
-	)
-	makeButton(bot, "INDEX", Color3.fromRGB(55, 200, 195), UDim2.fromOffset(96, 46)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Index")
-		end
-	)
-	makeButton(bot, "REBIRTH", Color3.fromRGB(175, 85, 255), UDim2.fromOffset(108, 46)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Rebirth")
-		end
-	)
+	muteBtn = mBtn
 
 	-- Modal window
 	local mf = Instance.new("Frame")
@@ -619,7 +695,7 @@ function HUDController.Init(): ScreenGui
 	mf.Parent = sg
 	styleCorner(mf, 14)
 	local ms = Instance.new("UIStroke")
-	ms.Thickness = 2
+	ms.Thickness = 3
 	ms.Color = Color3.fromRGB(90, 105, 140)
 	ms.Parent = mf
 	modalFrame = mf
@@ -699,7 +775,6 @@ function HUDController.Init(): ScreenGui
 		of.Visible = false
 	end)
 
-	-- Live 1-second timer for boost & event countdowns
 	task.spawn(function()
 		while sg.Parent do
 			refreshBoostReadout()
@@ -707,7 +782,6 @@ function HUDController.Init(): ScreenGui
 		end
 	end)
 
-	-- Keep mute button reference live
 	if muteBtn then
 		muteBtn.Visible = true
 	end
@@ -724,31 +798,32 @@ function HUDController.Update(snap: Types.HudSnapshot)
 		rateLbl.Text = FormatNumber.PerSec(snap.IncomePerSec)
 	end
 	if rangeLbl then
-		rangeLbl.Text = FormatNumber.Abbreviate(snap.Range) .. " Rng"
+		local boostTag = if snap.Boosts.RangeEndTime > os.time() then " x2" else ""
+		rangeLbl.Text = "RANGE: " .. FormatNumber.Abbreviate(snap.Range) .. boostTag
 	end
 	if rebirthLbl then
-		rebirthLbl.Text = "RB " .. tostring(snap.Rebirths)
+		rebirthLbl.Text = "REBIRTH " .. tostring(snap.Rebirths)
 	end
 	if autoBtn then
-		autoBtn.BackgroundColor3 = if snap.AutoTrain then Color3.fromRGB(70, 215, 115) else Color3.fromRGB(65, 145, 240)
+		autoBtn.BackgroundColor3 = if snap.AutoTrain then Color3.fromRGB(64, 218, 108) else Color3.fromRGB(58, 152, 248)
 		autoBtn.Text = if snap.AutoTrain then "AUTO: ON" else "AUTO TRAIN"
 	end
-	if progressFill and progressLbl then
+	if progressFill and progressLbl and nextZoneTitleLbl then
 		if snap.NextZoneName and snap.NextZoneRangeRequired then
 			local alpha = math.clamp(snap.EffectiveRange / math.max(1, snap.NextZoneRangeRequired), 0, 1)
 			TweenService:Create(progressFill, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Size = UDim2.fromScale(alpha, 1),
 			}):Play()
+			nextZoneTitleLbl.Text = "NEXT: " .. string.upper(snap.NextZoneName)
 			progressLbl.Text = string.format(
-				"%s  ->  %s (%s / %s)",
-				snap.CurrentZoneName,
-				snap.NextZoneName,
+				"%s / %s",
 				FormatNumber.Abbreviate(snap.EffectiveRange),
 				FormatNumber.Abbreviate(snap.NextZoneRangeRequired)
 			)
 		else
 			progressFill.Size = UDim2.fromScale(1, 1)
-			progressLbl.Text = "ALL 18 BIOMES UNLOCKED!"
+			nextZoneTitleLbl.Text = "ALL 18 BIOMES UNLOCKED!"
+			progressLbl.Text = "MAX!"
 		end
 	end
 	refreshBoostReadout()

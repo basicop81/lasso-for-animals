@@ -683,6 +683,25 @@ function WorldBuilder.Build(): {
 }
 	local existing = workspace:FindFirstChild("LassoWorld")
 	if existing then
+		local chest = existing:FindFirstChild("FreeChest")
+		local awning = existing:FindFirstChild("ShopAwning")
+		local chestPrompt = chest and chest:FindFirstChildWhichIsA("ProximityPrompt")
+		local shopPrompt = awning and awning:FindFirstChildWhichIsA("ProximityPrompt")
+		local corridor = existing:FindFirstChild("Corridor") :: Folder?
+		local animals = existing:FindFirstChild("WildAnimals") :: Folder?
+		local pens = existing:FindFirstChild("PlayerPens") :: Folder?
+		local dummies = existing:FindFirstChild("TrainingDummies") :: Folder?
+		if chestPrompt and shopPrompt and corridor and animals and pens and dummies then
+			setupLighting()
+			return {
+				CorridorFolder = corridor,
+				AnimalsFolder = animals,
+				PensFolder = pens,
+				DummiesFolder = dummies,
+				ChestPrompt = chestPrompt,
+				ShopPrompt = shopPrompt,
+			}
+		end
 		existing:Destroy()
 	end
 

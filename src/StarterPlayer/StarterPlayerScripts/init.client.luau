@@ -65,6 +65,10 @@ Remotes.Event("OfflineEarnings").OnClientEvent:Connect(function(earned: number)
 	HUDController.ShowOfflineEarnings(earned)
 end)
 
+Remotes.Event("RareCatchAnnouncement").OnClientEvent:Connect(function(message: string, color: Color3?)
+	RollFXController.ShowAnnouncement(message, color)
+end)
+
 Remotes.Event("EventUpdated").OnClientEvent:Connect(function()
 	-- Refreshed through regular StateUpdated snapshot
 end)

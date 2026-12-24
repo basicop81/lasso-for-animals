@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -30,7 +31,6 @@ local progressLbl: TextLabel? = nil
 local boostLbl: TextLabel? = nil
 local eventBanner: TextLabel? = nil
 local autoBtn: TextButton? = nil
-local muteBtn: TextButton? = nil
 local modalFrame: Frame? = nil
 local modalTitle: TextLabel? = nil
 local modalContent: ScrollingFrame? = nil
@@ -38,11 +38,39 @@ local notifyLbl: TextLabel? = nil
 local offlineFrame: Frame? = nil
 local offlineAmtLbl: TextLabel? = nil
 local activeTab: string? = nil
+local sortMode: "Income" | "Newest" = "Income"
 
 local function styleCorner(parent: Instance, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)
 	c.Parent = parent
+end
+
+local function addBounceTween(btn: TextButton)
+	local scale = Instance.new("UIScale")
+	scale.Scale = 1
+	scale.Parent = btn
+
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = 1.06,
+		}):Play()
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Scale = 1,
+		}):Play()
+	end)
+	btn.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Scale = 0.93,
+		}):Play()
+	end)
+	btn.MouseButton1Up:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = 1.04,
+		}):Play()
+	end)
 end
 
 local function makeButton(parent: Instance, text: string, color: Color3, size: UDim2, pos: UDim2?): TextButton
@@ -75,7 +103,169 @@ local function makeButton(parent: Instance, text: string, color: Color3, size: U
 	pad.PaddingTop = UDim.new(0, 4)
 	pad.PaddingBottom = UDim.new(0, 4)
 	pad.Parent = b
+	addBounceTween(b)
 	return b
+end
+
+-- Crisp procedural vector icon badges on left-edge buttons (zero font/emoji dependency!)
+local function makeIconMenuButton(parent: Instance, label: string, color: Color3, iconKind: string): TextButton
+	local btn = makeButton(parent, "", color, UDim2.fromOffset(122, 48))
+
+	local iconBox = Instance.new("Frame")
+	iconBox.Size = UDim2.fromOffset(28, 28)
+	iconBox.Position = UDim2.new(0, 4, 0.5, -14)
+	iconBox.BackgroundTransparency = 1
+	iconBox.Parent = btn
+
+	if iconKind == "Shop" then
+		-- Stylized basket icon
+		local body = Instance.new("Frame")
+		body.Size = UDim2.fromOffset(22, 14)
+		body.Position = UDim2.fromOffset(3, 11)
+		body.BackgroundColor3 = Color3.new(1, 1, 1)
+		body.Parent = iconBox
+		styleCorner(body, 4)
+		local handle = Instance.new("Frame")
+		handle.Size = UDim2.fromOffset(14, 10)
+		handle.Position = UDim2.fromOffset(7, 3)
+		handle.BackgroundTransparency = 1
+		handle.Parent = iconBox
+		local hs = Instance.new("UIStroke")
+		hs.Thickness = 3
+		hs.Color = Color3.new(1, 1, 1)
+		hs.Parent = handle
+		styleCorner(handle, 5)
+	elseif iconKind == "Index" then
+		-- Open book icon
+		for _, ox in { 2, 15 } do
+			local page = Instance.new("Frame")
+			page.Size = UDim2.fromOffset(11, 20)
+			page.Position = UDim2.fromOffset(ox, 4)
+			page.BackgroundColor3 = Color3.new(1, 1, 1)
+			page.Parent = iconBox
+			styleCorner(page, 2)
+		end
+	elseif iconKind == "Pets" then
+		-- Cute paw print icon
+		local pad = Instance.new("Frame")
+		pad.Size = UDim2.fromOffset(14, 11)
+		pad.Position = UDim2.fromOffset(7, 13)
+		pad.BackgroundColor3 = Color3.new(1, 1, 1)
+		pad.Parent = iconBox
+		styleCorner(pad, 6)
+		for _, toe in { { 3, 7 }, { 10, 3 }, { 17, 7 } } do
+			local dot = Instance.new("Frame")
+			dot.Size = UDim2.fromOffset(7, 7)
+			dot.Position = UDim2.fromOffset(toe[1], toe[2])
+			dot.BackgroundColor3 = Color3.new(1, 1, 1)
+			dot.Parent = iconBox
+			styleCorner(dot, 4)
+		end
+	elseif iconKind == "Rebirth" then
+		-- Star/portal ring icon
+		local ring = Instance.new("Frame")
+		ring.Size = UDim2.fromOffset(22, 22)
+		ring.Position = UDim2.fromOffset(3, 3)
+		ring.BackgroundTransparency = 1
+		ring.Parent = iconBox
+		styleCorner(ring, 11)
+		local rs = Instance.new("UIStroke")
+		rs.Thickness = 4
+		rs.Color = Color3.fromRGB(255, 240, 120)
+		rs.Parent = ring
+		local core = Instance.new("Frame")
+		core.Size = UDim2.fromOffset(8, 8)
+		core.Position = UDim2.fromOffset(10, 10)
+		core.BackgroundColor3 = Color3.new(1, 1, 1)
+		core.Parent = iconBox
+		styleCorner(core, 4)
+	end
+
+	local txt = Instance.new("TextLabel")
+	txt.Size = UDim2.new(1, -38, 0.86, 0)
+	txt.Position = UDim2.new(0, 34, 0.07, 0)
+	txt.BackgroundTransparency = 1
+	txt.Font = Enum.Font.FredokaOne
+	txt.Text = label
+	txt.TextColor3 = Color3.new(1, 1, 1)
+	txt.TextScaled = true
+	txt.TextXAlignment = Enum.TextXAlignment.Left
+	txt.TextStrokeTransparency = 0.2
+	txt.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
+	txt.Parent = btn
+
+	return btn
+end
+
+-- Live 3D ViewportFrame thumbnail for any animal (with dark '?' silhouette if locked in Index!)
+local function makePetViewport(
+	parent: Instance,
+	animalId: string,
+	bodyColor: Color3,
+	mutation: Types.MutationId?,
+	isDiscovered: boolean,
+	size: UDim2,
+	pos: UDim2
+)
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = size
+	vp.Position = pos
+	vp.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
+	vp.Ambient = if isDiscovered then Color3.fromRGB(185, 195, 210) else Color3.new(0, 0, 0)
+	vp.LightColor = if isDiscovered then Color3.fromRGB(255, 250, 235) else Color3.new(0, 0, 0)
+	vp.Parent = parent
+	styleCorner(vp, 8)
+
+	local heroFolder = ReplicatedStorage:FindFirstChild("HeroAnimalMeshes")
+	local heroTemplate = heroFolder and heroFolder:FindFirstChild(animalId)
+	local model: Model
+	if heroTemplate and heroTemplate:IsA("Model") then
+		model = heroTemplate:Clone()
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				if not isDiscovered then
+					d.Color = Color3.new(0, 0, 0)
+				elseif mutation and mutation ~= "None" then
+					d.Color = Multipliers.GetMutationColor(mutation)
+				end
+			end
+		end
+	else
+		model = Instance.new("Model")
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(2.2, 1.9, 2.5)
+		p.Anchored = true
+		p.Color = if not isDiscovered
+			then Color3.new(0, 0, 0)
+			elseif mutation and mutation ~= "None" then Multipliers.GetMutationColor(mutation)
+			else bodyColor
+		p.Material = Enum.Material.Plastic
+		p.TopSurface = Enum.SurfaceType.Studs
+		p.Parent = model
+		model.PrimaryPart = p
+	end
+
+	model:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(155), 0))
+	model.Parent = vp
+
+	local cam = Instance.new("Camera")
+	local _, sz = model:GetBoundingBox()
+	local maxDim = math.max(sz.X, sz.Y, sz.Z, 2)
+	cam.CFrame = CFrame.lookAt(Vector3.new(maxDim * 1.1, maxDim * 0.65, maxDim * 1.25), Vector3.new(0, 0, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+
+	if not isDiscovered then
+		local q = Instance.new("TextLabel")
+		q.Size = UDim2.fromScale(1, 1)
+		q.BackgroundTransparency = 1
+		q.Text = "?"
+		q.Font = Enum.Font.FredokaOne
+		q.TextScaled = true
+		q.TextColor3 = Color3.fromRGB(160, 172, 195)
+		q.Parent = vp
+	end
 end
 
 function HUDController.Notify(message: string, color: Color3?)
@@ -261,23 +451,12 @@ local function renderModal()
 		modalTitle.Text = string.format("My Animals (%d/%d Equipped)", snap.EquippedCount, snap.PenCapacity)
 
 		local filterRow = addRow(42)
-		local fLbl = Instance.new("TextLabel")
-		fLbl.Size = UDim2.fromScale(0.6, 0.85)
-		fLbl.Position = UDim2.new(0, 12, 0.08, 0)
-		fLbl.BackgroundTransparency = 1
-		fLbl.Font = Enum.Font.GothamBold
-		fLbl.TextXAlignment = Enum.TextXAlignment.Left
-		fLbl.TextScaled = true
-		fLbl.TextColor3 = Color3.fromRGB(220, 228, 242)
-		fLbl.Text = "Auto-Sell Plain Common Dupes"
-		fLbl.Parent = filterRow
-
 		local autoSellBtn = makeButton(
 			filterRow,
-			if snap.AutoSellCommon then "ON" else "OFF",
+			if snap.AutoSellCommon then "AUTO-SELL: ON" else "AUTO-SELL: OFF",
 			if snap.AutoSellCommon then Color3.fromRGB(64, 212, 95) else Color3.fromRGB(85, 95, 118),
-			UDim2.fromScale(0.32, 0.74),
-			UDim2.fromScale(0.65, 0.13)
+			UDim2.fromScale(0.46, 0.76),
+			UDim2.fromScale(0.02, 0.12)
 		)
 		autoSellBtn.MouseButton1Click:Connect(function()
 			local ok, msg = Remotes.Function("ToggleAutoSellCommon"):InvokeServer()
@@ -285,17 +464,44 @@ local function renderModal()
 			HUDController.Notify(msg, if ok then Color3.fromRGB(255, 225, 90) else Color3.fromRGB(255, 120, 120))
 		end)
 
+		local sortBtn = makeButton(
+			filterRow,
+			"SORT: " .. (if sortMode == "Income" then "BEST $/s" else "NEWEST"),
+			Color3.fromRGB(65, 145, 240),
+			UDim2.fromScale(0.46, 0.76),
+			UDim2.fromScale(0.52, 0.12)
+		)
+		sortBtn.MouseButton1Click:Connect(function()
+			sortMode = if sortMode == "Income" then "Newest" else "Income"
+			AudioController.Play("Click")
+			renderModal()
+		end)
+
 		local sorted = table.clone(snap.Animals)
 		table.sort(sorted, function(a, b)
+			if sortMode == "Newest" then
+				return a.CaughtAt > b.CaughtAt
+			end
 			return a.IncomePerSec > b.IncomePerSec
 		end)
+
 		for _, inst in sorted do
 			local cfg = Animals.ById[inst.AnimalId]
 			if cfg then
-				local row = addRow(54)
+				local row = addRow(64)
+				makePetViewport(
+					row,
+					inst.AnimalId,
+					cfg.BodyColor,
+					inst.Mutation,
+					true,
+					UDim2.fromOffset(52, 52),
+					UDim2.fromOffset(6, 6)
+				)
+
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(0.45, 0.9)
-				lbl.Position = UDim2.new(0, 10, 0.05, 0)
+				lbl.Size = UDim2.new(0.46, -62, 0.88, 0)
+				lbl.Position = UDim2.new(0, 64, 0.06, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.Font = Enum.Font.GothamBold
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -304,7 +510,7 @@ local function renderModal()
 				local mut = if inst.Mutation ~= "None" then inst.Mutation .. " " else ""
 				local lockTag = if inst.Locked then "[LOCK] " else ""
 				lbl.Text = string.format(
-					"%s%s%s (%s) • %s",
+					"%s%s%s\n%s • %s",
 					lockTag,
 					mut,
 					cfg.Name,
@@ -317,8 +523,8 @@ local function renderModal()
 					row,
 					if inst.Locked then "UNLOCK" else "LOCK",
 					if inst.Locked then Color3.fromRGB(255, 185, 45) else Color3.fromRGB(80, 92, 118),
-					UDim2.fromScale(0.16, 0.72),
-					UDim2.fromScale(0.46, 0.14)
+					UDim2.fromScale(0.16, 0.68),
+					UDim2.fromScale(0.47, 0.16)
 				)
 				lockBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("ToggleLockAnimal"):InvokeServer(inst.UID)
@@ -332,8 +538,8 @@ local function renderModal()
 					row,
 					if inst.Equipped then "UNEQUIP" else "EQUIP",
 					if inst.Equipped then Color3.fromRGB(95, 105, 130) else Color3.fromRGB(70, 195, 95),
-					UDim2.fromScale(0.18, 0.72),
-					UDim2.fromScale(0.63, 0.14)
+					UDim2.fromScale(0.18, 0.68),
+					UDim2.fromScale(0.64, 0.16)
 				)
 				eqBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("ToggleEquipAnimal"):InvokeServer(inst.UID)
@@ -347,8 +553,8 @@ local function renderModal()
 					row,
 					"SELL",
 					if inst.Locked then Color3.fromRGB(95, 65, 68) else Color3.fromRGB(220, 75, 75),
-					UDim2.fromScale(0.15, 0.72),
-					UDim2.fromScale(0.82, 0.14)
+					UDim2.fromScale(0.15, 0.68),
+					UDim2.fromScale(0.83, 0.16)
 				)
 				sellBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("SellAnimal"):InvokeServer(inst.UID)
@@ -371,10 +577,10 @@ local function renderModal()
 				end
 			end
 			local unlocked = snap.UnlockedTrails[zone.Id]
-			local row = addRow(54)
+			local row = addRow(38)
 			local lbl = Instance.new("TextLabel")
-			lbl.Size = UDim2.fromScale(0.62, 0.9)
-			lbl.Position = UDim2.new(0, 12, 0.05, 0)
+			lbl.Size = UDim2.fromScale(0.64, 0.88)
+			lbl.Position = UDim2.new(0, 12, 0.06, 0)
 			lbl.BackgroundTransparency = 1
 			lbl.Font = Enum.Font.GothamBold
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -397,8 +603,8 @@ local function renderModal()
 					row,
 					if isEq then "ACTIVE" else "EQUIP",
 					if isEq then Color3.fromRGB(85, 95, 120) else Color3.fromRGB(70, 185, 245),
-					UDim2.fromScale(0.32, 0.72),
-					UDim2.fromScale(0.65, 0.14)
+					UDim2.fromScale(0.3, 0.78),
+					UDim2.fromScale(0.67, 0.11)
 				)
 				btn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("EquipTrail"):InvokeServer(zone.Id)
@@ -410,14 +616,54 @@ local function renderModal()
 				end)
 			else
 				local req = Instance.new("TextLabel")
-				req.Size = UDim2.fromScale(0.32, 0.72)
-				req.Position = UDim2.fromScale(0.65, 0.14)
+				req.Size = UDim2.fromScale(0.3, 0.78)
+				req.Position = UDim2.fromScale(0.67, 0.11)
 				req.BackgroundTransparency = 1
 				req.Font = Enum.Font.GothamBold
 				req.TextScaled = true
 				req.TextColor3 = Color3.fromRGB(170, 180, 200)
 				req.Text = FormatNumber.Abbreviate(zone.RangeRequired) .. " Rng"
 				req.Parent = row
+			end
+
+			-- Compact 4-card 3D preview strip showing caught pets vs darkened '?' silhouettes!
+			local strip = addRow(68)
+			strip.BackgroundColor3 = Color3.fromRGB(26, 30, 42)
+			local sl = Instance.new("UIListLayout")
+			sl.FillDirection = Enum.FillDirection.Horizontal
+			sl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			sl.VerticalAlignment = Enum.VerticalAlignment.Center
+			sl.Padding = UDim.new(0, 8)
+			sl.Parent = strip
+
+			for _, a in zAnimals do
+				local discovered = snap.Index[a.Id] == true
+				local cardSlot = Instance.new("Frame")
+				cardSlot.Size = UDim2.fromOffset(122, 58)
+				cardSlot.BackgroundColor3 = Color3.fromRGB(36, 42, 58)
+				cardSlot.Parent = strip
+				styleCorner(cardSlot, 8)
+				makePetViewport(
+					cardSlot,
+					a.Id,
+					a.BodyColor,
+					nil,
+					discovered,
+					UDim2.fromOffset(48, 48),
+					UDim2.fromOffset(5, 5)
+				)
+				local nm = Instance.new("TextLabel")
+				nm.Size = UDim2.new(1, -58, 0.86, 0)
+				nm.Position = UDim2.new(0, 56, 0.07, 0)
+				nm.BackgroundTransparency = 1
+				nm.Font = Enum.Font.GothamBold
+				nm.TextScaled = true
+				nm.TextXAlignment = Enum.TextXAlignment.Left
+				nm.TextColor3 = if discovered
+					then (Multipliers.RarityColors[a.Rarity] or Color3.new(1, 1, 1))
+					else Color3.fromRGB(125, 134, 154)
+				nm.Text = if discovered then a.Name else "???"
+				nm.Parent = cardSlot
 			end
 		end
 	elseif activeTab == "Rebirth" then
@@ -516,7 +762,7 @@ function HUDController.Init(): ScreenGui
 	sg.ResetOnSpawn = false
 	sg.Parent = localPlayer:WaitForChild("PlayerGui")
 
-	-- TOP CENTER: Iconic bold RANGE header + sleek dark-bordered NEXT: <BIOME> progress bar!
+	-- TOP CENTER: Bold RANGE header + sleek dark-bordered NEXT: <BIOME> progress bar
 	local rHeader = Instance.new("TextLabel")
 	rHeader.Size = UDim2.fromOffset(380, 42)
 	rHeader.Position = UDim2.new(0.5, -190, 0, 8)
@@ -579,10 +825,10 @@ function HUDController.Init(): ScreenGui
 
 	-- TOP RIGHT: Sleek Cash / $/s / Rebirth pills
 	local statsBox = Instance.new("Frame")
-	statsBox.Size = UDim2.fromOffset(230, 74)
-	statsBox.Position = UDim2.new(1, -244, 0, 12)
+	statsBox.Size = UDim2.fromOffset(220, 74)
+	statsBox.Position = UDim2.new(1, -234, 0, 12)
 	statsBox.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	statsBox.BackgroundTransparency = 0.16
+	statsBox.BackgroundTransparency = 0.14
 	statsBox.Parent = sg
 	styleCorner(statsBox, 12)
 	local sbStroke = Instance.new("UIStroke")
@@ -628,36 +874,29 @@ function HUDController.Init(): ScreenGui
 	rbLbl.Parent = statsBox
 	rebirthLbl = rbLbl
 
-	-- LEFT SIDE: Chunky floating icon buttons matching reference style!
+	-- LEFT SIDE: Glossy procedural vector-icon vertical menu buttons
 	local sideCol = Instance.new("Frame")
-	sideCol.Size = UDim2.fromOffset(92, 230)
-	sideCol.Position = UDim2.new(0, 14, 0.5, -115)
+	sideCol.Name = "LeftMenu"
+	sideCol.Size = UDim2.fromOffset(126, 236)
+	sideCol.Position = UDim2.new(0, 14, 0.5, -118)
 	sideCol.BackgroundTransparency = 1
 	sideCol.Parent = sg
 	local sideLayout = Instance.new("UIListLayout")
 	sideLayout.Padding = UDim.new(0, 10)
 	sideLayout.Parent = sideCol
 
-	makeButton(sideCol, "SHOP", Color3.fromRGB(245, 72, 92), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Shop")
-		end
-	)
-	makeButton(sideCol, "INDEX", Color3.fromRGB(58, 168, 252), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Index")
-		end
-	)
-	makeButton(sideCol, "PETS", Color3.fromRGB(255, 132, 180), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Pets")
-		end
-	)
-	makeButton(sideCol, "REBIRTH", Color3.fromRGB(178, 92, 255), UDim2.fromOffset(88, 48)).MouseButton1Click:Connect(
-		function()
-			HUDController.OpenTab("Rebirth")
-		end
-	)
+	makeIconMenuButton(sideCol, "SHOP", Color3.fromRGB(245, 72, 92), "Shop").MouseButton1Click:Connect(function()
+		HUDController.OpenTab("Shop")
+	end)
+	makeIconMenuButton(sideCol, "INDEX", Color3.fromRGB(58, 168, 252), "Index").MouseButton1Click:Connect(function()
+		HUDController.OpenTab("Index")
+	end)
+	makeIconMenuButton(sideCol, "PETS", Color3.fromRGB(255, 118, 168), "Pets").MouseButton1Click:Connect(function()
+		HUDController.OpenTab("Pets")
+	end)
+	makeIconMenuButton(sideCol, "REBIRTH", Color3.fromRGB(178, 92, 255), "Rebirth").MouseButton1Click:Connect(function()
+		HUDController.OpenTab("Rebirth")
+	end)
 
 	-- Active global event banner
 	local evLbl = Instance.new("TextLabel")
@@ -688,7 +927,7 @@ function HUDController.Init(): ScreenGui
 	-- Notification toast
 	local nLbl = Instance.new("TextLabel")
 	nLbl.Size = UDim2.fromOffset(440, 30)
-	nLbl.Position = UDim2.new(0.5, -220, 0, 136)
+	nLbl.Position = UDim2.new(0.5, -220, 0, 188)
 	nLbl.BackgroundTransparency = 1
 	nLbl.Font = Enum.Font.FredokaOne
 	nLbl.TextScaled = true
@@ -697,7 +936,7 @@ function HUDController.Init(): ScreenGui
 	nLbl.Parent = sg
 	notifyLbl = nLbl
 
-	-- BOTTOM CENTER: Crisp action buttons (Equip Best & Auto Train)
+	-- BOTTOM CENTER: Compact Equip Best & Auto Train
 	local bot = Instance.new("Frame")
 	bot.Size = UDim2.fromOffset(300, 52)
 	bot.Position = UDim2.new(0.5, -150, 1, -66)
@@ -725,23 +964,60 @@ function HUDController.Init(): ScreenGui
 	end)
 	autoBtn = ab
 
-	-- BOTTOM RIGHT: Audio mute toggle
-	local mBtn = makeButton(sg, "SFX", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(64, 40), UDim2.new(1, -78, 1, -54))
-	mBtn.MouseButton1Click:Connect(function()
-		local isMuted = AudioController.ToggleMute()
-		mBtn.Text = if isMuted then "MUTE" else "SFX"
-		mBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(205, 62, 68) else Color3.fromRGB(52, 62, 82)
-	end)
-	muteBtn = mBtn
+	-- BOTTOM RIGHT: Separate SFX & BGM mute toggles
+	local audioBar = Instance.new("Frame")
+	audioBar.Size = UDim2.fromOffset(136, 40)
+	audioBar.Position = UDim2.new(1, -150, 1, -54)
+	audioBar.BackgroundTransparency = 1
+	audioBar.Parent = sg
+	local al = Instance.new("UIListLayout")
+	al.FillDirection = Enum.FillDirection.Horizontal
+	al.Padding = UDim.new(0, 6)
+	al.Parent = audioBar
 
-	-- Modal window
+	local sfxBtn = makeButton(audioBar, "SFX", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(64, 38))
+	sfxBtn.MouseButton1Click:Connect(function()
+		local isMuted = AudioController.ToggleMute()
+		sfxBtn.Text = if isMuted then "SFX X" else "SFX"
+		sfxBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(205, 62, 68) else Color3.fromRGB(52, 62, 82)
+	end)
+
+	local bgmBtn = makeButton(audioBar, "BGM", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(64, 38))
+	bgmBtn.MouseButton1Click:Connect(function()
+		local isMuted = AudioController.ToggleMusic()
+		bgmBtn.Text = if isMuted then "BGM X" else "BGM"
+		bgmBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(205, 62, 68) else Color3.fromRGB(52, 62, 82)
+	end)
+
+	-- Touch-friendly hint chip adapted via modern PreferredInput API (no TouchEnabled hack!)
+	local touchChip = Instance.new("TextLabel")
+	touchChip.Name = "InputHint"
+	touchChip.Size = UDim2.fromOffset(220, 24)
+	touchChip.Position = UDim2.new(0.5, -110, 1, -124)
+	touchChip.BackgroundTransparency = 1
+	touchChip.Font = Enum.Font.GothamBold
+	touchChip.TextScaled = true
+	touchChip.TextColor3 = Color3.fromRGB(240, 248, 255)
+	touchChip.TextStrokeTransparency = 0.25
+	touchChip.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		then "Tap / Hold an animal to Lasso!"
+		else "Click / Hold an animal to Lasso!"
+	touchChip.Parent = sg
+
+	-- Modal window (responsive UISizeConstraint for mobile/tablet/desktop)
 	local mf = Instance.new("Frame")
-	mf.Size = UDim2.fromOffset(580, 410)
-	mf.Position = UDim2.new(0.5, -290, 0.5, -205)
+	mf.Size = UDim2.fromScale(0.82, 0.72)
+	mf.AnchorPoint = Vector2.new(0.5, 0.5)
+	mf.Position = UDim2.fromScale(0.5, 0.5)
 	mf.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
 	mf.Visible = false
+	mf.ZIndex = 15
 	mf.Parent = sg
 	styleCorner(mf, 14)
+	local constraint = Instance.new("UISizeConstraint")
+	constraint.MaxSize = Vector2.new(610, 440)
+	constraint.MinSize = Vector2.new(300, 260)
+	constraint.Parent = mf
 	local ms = Instance.new("UIStroke")
 	ms.Thickness = 3
 	ms.Color = Color3.fromRGB(90, 105, 140)
@@ -756,11 +1032,13 @@ function HUDController.Init(): ScreenGui
 	mt.TextScaled = true
 	mt.TextXAlignment = Enum.TextXAlignment.Left
 	mt.TextColor3 = Color3.new(1, 1, 1)
+	mt.ZIndex = 16
 	mt.Parent = mf
 	modalTitle = mt
 
 	local closeBtn =
 		makeButton(mf, "X", Color3.fromRGB(220, 75, 75), UDim2.fromOffset(34, 34), UDim2.new(1, -44, 0, 10))
+	closeBtn.ZIndex = 16
 	closeBtn.MouseButton1Click:Connect(function()
 		AudioController.Play("Click")
 		mf.Visible = false
@@ -774,6 +1052,7 @@ function HUDController.Init(): ScreenGui
 	scroll.ScrollBarThickness = 6
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.fromScale(0, 0)
+	scroll.ZIndex = 16
 	scroll.Parent = mf
 	modalContent = scroll
 
@@ -787,6 +1066,7 @@ function HUDController.Init(): ScreenGui
 	of.Position = UDim2.new(0.5, -170, 0.5, -90)
 	of.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
 	of.Visible = false
+	of.ZIndex = 20
 	of.Parent = sg
 	styleCorner(of, 14)
 	local osStroke = Instance.new("UIStroke")
@@ -803,6 +1083,7 @@ function HUDController.Init(): ScreenGui
 	oTitle.TextScaled = true
 	oTitle.TextColor3 = Color3.fromRGB(255, 230, 95)
 	oTitle.Text = "WELCOME BACK!"
+	oTitle.ZIndex = 21
 	oTitle.Parent = of
 
 	local oAmt = Instance.new("TextLabel")
@@ -813,11 +1094,13 @@ function HUDController.Init(): ScreenGui
 	oAmt.TextScaled = true
 	oAmt.TextColor3 = Color3.fromRGB(115, 255, 130)
 	oAmt.Text = "+$0"
+	oAmt.ZIndex = 21
 	oAmt.Parent = of
 	offlineAmtLbl = oAmt
 
 	local claimBtn =
 		makeButton(of, "AWESOME!", Color3.fromRGB(70, 195, 95), UDim2.fromOffset(180, 42), UDim2.new(0.5, -90, 1, -56))
+	claimBtn.ZIndex = 21
 	claimBtn.MouseButton1Click:Connect(function()
 		AudioController.Play("Buy")
 		of.Visible = false
@@ -829,10 +1112,6 @@ function HUDController.Init(): ScreenGui
 			task.wait(1)
 		end
 	end)
-
-	if muteBtn then
-		muteBtn.Visible = true
-	end
 
 	return sg
 end

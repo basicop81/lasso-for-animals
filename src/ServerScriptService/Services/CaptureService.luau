@@ -137,6 +137,38 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 	}
 
 	Remotes.Event("CaptureResult"):FireClient(player, result)
+
+	-- Broadcast hype server-wide announcement on rare catches!
+	local isMegaRare = mutationId == "Rainbow"
+		or mutationId == "Frost"
+		or mutationId == "Diamond"
+		or sizeId == "Colossal"
+		or sizeId == "Titanic"
+		or rec.Config.Rarity == "Mythic"
+		or rec.Config.Rarity == "Secret"
+		or rec.Config.Rarity == "Ancient"
+		or rec.Config.Rarity == "Divine"
+		or rec.Config.Rarity == "Ethereal"
+		or rec.Config.Rarity == "Cosmic"
+		or rec.Config.Rarity == "Eternal"
+		or rec.Config.Rarity == "Ascended"
+		or rec.Config.Rarity == "Infinite"
+	if isMegaRare then
+		local mutStr = if mutationId ~= "None" then string.upper(mutationId) .. " " else ""
+		local sizeStr = if sizeId ~= "Normal" then string.upper(sizeId) .. " " else ""
+		Remotes.Event("RareCatchAnnouncement"):FireAllClients(
+			string.format(
+				"%s caught a %s%s%s (%s/s)!",
+				player.DisplayName,
+				mutStr,
+				sizeStr,
+				rec.Config.Name,
+				FormatNumber.Cash(incomePerSec)
+			),
+			Multipliers.RarityColors[rec.Config.Rarity] or Color3.fromRGB(255, 215, 65)
+		)
+	end
+
 	return result
 end
 

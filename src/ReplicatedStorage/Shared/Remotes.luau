@@ -14,6 +14,7 @@ local REMOTE_EVENTS = {
 	"OfflineEarnings",
 	"EventUpdated",
 	"OpenShop",
+	"RareCatchAnnouncement",
 }
 
 local REMOTE_FUNCTIONS = {

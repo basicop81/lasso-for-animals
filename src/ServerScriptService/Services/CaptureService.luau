@@ -6,35 +6,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
-local Animals = require(ReplicatedStorage.Shared.Config.Animals)
 local Lassos = require(ReplicatedStorage.Shared.Config.Lassos)
 local Multipliers = require(ReplicatedStorage.Shared.Config.Multipliers)
+local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
 
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local IndexService = require(script.Parent.IndexService)
 local AnimalSpawnerService = require(script.Parent.AnimalSpawnerService)
 
 local CaptureService = {}
 
 local lastThrowTime: { [number]: number } = {}
 
-local function checkZoneCompletion(data: Types.PlayerData, zoneId: string): string?
-	if data.UnlockedTrails[zoneId] then
-		return nil
-	end
-	local zoneAnimals = Animals.ByZone[zoneId]
-	if not zoneAnimals or #zoneAnimals == 0 then
-		return nil
-	end
-	for _, a in zoneAnimals do
-		if not data.Index[a.Id] then
-			return nil
-		end
-	end
-	data.UnlockedTrails[zoneId] = true
-	data.EquippedTrailZoneId = zoneId
-	local z = Zones.ById[zoneId]
-	return if z then z.TrailName else nil
+function CaptureService.CleanupPlayer(player: Player)
+	lastThrowTime[player.UserId] = nil
 end
 
 function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.CaptureResult
@@ -58,7 +44,11 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 	if not Zones.CanReachZone(effectiveRange, rec.Zone.Id) then
 		return {
 			Success = false,
-			Reason = string.format("Need %s Range for %s!", tostring(rec.Zone.RangeRequired), rec.Zone.Name),
+			Reason = string.format(
+				"Need %s Range for %s!",
+				FormatNumber.Abbreviate(rec.Zone.RangeRequired),
+				rec.Zone.Name
+			),
 		}
 	end
 
@@ -70,8 +60,9 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 		then character.PrimaryPart.Position + Vector3.new(0, 1.5, 0)
 		else Vector3.new(0, 11, 14)
 
-	-- Broadcast lasso arc visual to all players
-	Remotes.Event("LassoVisual"):FireAllClients(player.UserId, startPos, targetPos, lasso.RopeColor)
+	-- Broadcast lasso arc visual to all players (include animal info for reel-in VFX)
+	Remotes.Event("LassoVisual")
+		:FireAllClients(player.UserId, startPos, targetPos, lasso.RopeColor, rec.Config.BodyColor, rec.Config.Scale)
 
 	-- Server-authoritative Dice Rolls & RNG
 	local diceRolls, baseLuck = Multipliers.RollDice(lasso.Dice)
@@ -96,13 +87,12 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 
 	table.insert(data.Animals, instance)
 
-	local isNewIndex = not data.Index[rec.Config.Id]
-	data.Index[rec.Config.Id] = true
-
-	local completedTrail = checkZoneCompletion(data, rec.Zone.Id)
+	local isNewIndex, completedTrail = IndexService.RecordDiscovery(data, rec.Config.Id, rec.Zone.Id)
 	if completedTrail then
-		EconomyService.ApplyCharacterTrail(player)
+		IndexService.ApplyCharacterTrail(player)
 	end
+
+	DataService.MarkDirty(player)
 
 	-- Remove & schedule respawn of wild animal
 	AnimalSpawnerService.ConsumeAndRespawn(spawnUID)

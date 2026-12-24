@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Animals = require(ReplicatedStorage.Shared.Config.Animals)
 local Lassos = require(ReplicatedStorage.Shared.Config.Lassos)
-local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Multipliers = require(ReplicatedStorage.Shared.Config.Multipliers)
 local Codes = require(ReplicatedStorage.Shared.Config.Codes)
 local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
@@ -113,7 +112,9 @@ function EconomyService.AssignPen(player: Player)
 		return
 	end
 	for _, child in pensFolder:GetChildren() do
-		if child:IsA("Model") and (child:GetAttribute("OwnerUserId") == 0 or child:GetAttribute("OwnerUserId") == nil) then
+		if
+			child:IsA("Model") and (child:GetAttribute("OwnerUserId") == 0 or child:GetAttribute("OwnerUserId") == nil)
+		then
 			child:SetAttribute("OwnerUserId", player.UserId)
 			playerPenMap[player.UserId] = child
 			EconomyService.RefreshPenDisplay(player)
@@ -146,6 +147,7 @@ function EconomyService.EquipBest(player: Player)
 	for i, inst in data.Animals do
 		inst.Equipped = (i <= data.PenCapacity)
 	end
+	DataService.MarkDirty(player)
 	EconomyService.RefreshPenDisplay(player)
 	EconomyService.PushSnapshot(player)
 end
@@ -165,6 +167,7 @@ function EconomyService.ToggleEquipAnimal(player: Player, uid: string): (boolean
 				end
 				inst.Equipped = true
 			end
+			DataService.MarkDirty(player)
 			EconomyService.RefreshPenDisplay(player)
 			EconomyService.PushSnapshot(player)
 			return true, "Updated!"
@@ -183,6 +186,7 @@ function EconomyService.SellAnimal(player: Player, uid: string): (boolean, strin
 			local value = math.max(5, math.floor(inst.IncomePerSec * 12))
 			data.Cash += value
 			table.remove(data.Animals, i)
+			DataService.MarkDirty(player)
 			EconomyService.RefreshPenDisplay(player)
 			EconomyService.PushSnapshot(player)
 			return true, "Sold for " .. FormatNumber.Cash(value)
@@ -199,6 +203,7 @@ function EconomyService.BuyLasso(player: Player, lassoId: string): (boolean, str
 	end
 	if data.OwnedLassos[lassoId] then
 		data.EquippedLassoId = lassoId
+		DataService.MarkDirty(player)
 		EconomyService.PushSnapshot(player)
 		return true, "Equipped " .. lasso.Name
 	end
@@ -208,6 +213,7 @@ function EconomyService.BuyLasso(player: Player, lassoId: string): (boolean, str
 	data.Cash -= lasso.Price
 	data.OwnedLassos[lassoId] = true
 	data.EquippedLassoId = lassoId
+	DataService.MarkDirty(player)
 	EconomyService.PushSnapshot(player)
 	return true, "Purchased " .. lasso.Name .. "!"
 end
@@ -219,6 +225,7 @@ function EconomyService.EquipLasso(player: Player, lassoId: string): (boolean, s
 		return false, "Lasso not owned"
 	end
 	data.EquippedLassoId = lassoId
+	DataService.MarkDirty(player)
 	EconomyService.PushSnapshot(player)
 	return true, "Equipped " .. lasso.Name
 end
@@ -234,75 +241,10 @@ function EconomyService.UpgradePen(player: Player): (boolean, string)
 	end
 	data.Cash -= cost
 	data.PenCapacity += 1
+	DataService.MarkDirty(player)
 	EconomyService.RefreshPenDisplay(player)
 	EconomyService.PushSnapshot(player)
 	return true, "Pen upgraded to " .. tostring(data.PenCapacity) .. " slots!"
-end
-
-function EconomyService.PerformRebirth(player: Player): (boolean, string)
-	local data = DataService.Get(player)
-	if not data then
-		return false, "Data not loaded"
-	end
-	local cost = Multipliers.GetNextRebirthCost(data.Rebirths)
-	if data.Cash < cost then
-		return false, "Need " .. FormatNumber.Cash(cost) .. " to Rebirth"
-	end
-	data.Cash = 0
-	data.Range = 0
-	data.Rebirths += 1
-	EconomyService.RefreshPenDisplay(player)
-	EconomyService.PushSnapshot(player)
-	return true, string.format("Rebirth #%d! Multiplier is now %.1fx", data.Rebirths, Multipliers.GetRebirthMultiplier(data.Rebirths))
-end
-
-function EconomyService.ApplyCharacterTrail(player: Player)
-	local data = DataService.Get(player)
-	local character = player.Character
-	if not data or not character or not data.EquippedTrailZoneId then
-		return
-	end
-	local zone = Zones.ById[data.EquippedTrailZoneId]
-	if not zone then
-		return
-	end
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	if not hrp then
-		return
-	end
-	local existing = hrp:FindFirstChild("IndexTrail")
-	if existing then
-		existing:Destroy()
-	end
-	local a0 = hrp:FindFirstChild("TrailA0") or Instance.new("Attachment")
-	a0.Name = "TrailA0"
-	a0.Position = Vector3.new(0, 1, 0)
-	a0.Parent = hrp
-	local a1 = hrp:FindFirstChild("TrailA1") or Instance.new("Attachment")
-	a1.Name = "TrailA1"
-	a1.Position = Vector3.new(0, -1, 0)
-	a1.Parent = hrp
-
-	local trail = Instance.new("Trail")
-	trail.Name = "IndexTrail"
-	trail.Attachment0 = a0 :: Attachment
-	trail.Attachment1 = a1 :: Attachment
-	trail.Color = ColorSequence.new(zone.TrailColor)
-	trail.Lifetime = 0.45
-	trail.Transparency = NumberSequence.new(0.2, 1)
-	trail.Parent = hrp
-end
-
-function EconomyService.EquipTrail(player: Player, zoneId: string): (boolean, string)
-	local data = DataService.Get(player)
-	local zone = Zones.ById[zoneId]
-	if not data or not zone or not data.UnlockedTrails[zoneId] then
-		return false, "Trail not unlocked yet"
-	end
-	data.EquippedTrailZoneId = zoneId
-	EconomyService.ApplyCharacterTrail(player)
-	EconomyService.PushSnapshot(player)
-	return true, "Equipped " .. zone.TrailName .. "!"
 end
 
 function EconomyService.RedeemCode(player: Player, rawCode: string): (boolean, string)
@@ -335,6 +277,7 @@ function EconomyService.RedeemCode(player: Player, rawCode: string): (boolean, s
 	if reward.LuckBoostSeconds then
 		data.Boosts.LuckEndTime = math.max(data.Boosts.LuckEndTime, now) + reward.LuckBoostSeconds
 	end
+	DataService.MarkDirty(player)
 	EconomyService.PushSnapshot(player)
 	return true, "Redeemed! " .. reward.Description
 end
@@ -354,6 +297,7 @@ function EconomyService.ClaimFreeChest(player: Player): (boolean, string)
 	data.Cash += bonusCash
 	data.Boosts.CashEndTime = math.max(data.Boosts.CashEndTime, now) + 180
 	data.Boosts.LuckEndTime = math.max(data.Boosts.LuckEndTime, now) + 180
+	DataService.MarkDirty(player)
 	EconomyService.PushSnapshot(player)
 	return true, "Chest claimed! +" .. FormatNumber.Cash(bonusCash) .. " & 3m 2x Cash/Luck!"
 end
@@ -370,6 +314,7 @@ function EconomyService.Init(folder: Folder)
 					local income = DataService.ComputeIncomePerSec(data)
 					if income > 0 then
 						data.Cash += income
+						DataService.MarkDirty(player)
 						EconomyService.PushSnapshot(player)
 					end
 				end

@@ -9,13 +9,11 @@ local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Animals = require(ReplicatedStorage.Shared.Config.Animals)
 local Lassos = require(ReplicatedStorage.Shared.Config.Lassos)
-local Dummies = require(ReplicatedStorage.Shared.Config.Dummies)
 local Multipliers = require(ReplicatedStorage.Shared.Config.Multipliers)
 
 local HUDController = {}
 
 local localPlayer = Players.LocalPlayer
-local screenGui: ScreenGui? = nil
 local currentSnap: Types.HudSnapshot? = nil
 
 local cashLbl: TextLabel? = nil
@@ -115,7 +113,13 @@ local function renderModal()
 		pLbl.TextScaled = true
 		pLbl.Text = string.format("Upgrade Pen Slots (%d → %d)", snap.PenCapacity, snap.PenCapacity + 1)
 		pLbl.Parent = penRow
-		local pBtn = makeButton(penRow, FormatNumber.Cash(snap.PenUpgradeCost), Color3.fromRGB(70, 195, 95), UDim2.new(0.32, 0, 0.72, 0), UDim2.new(0.65, 0, 0.14, 0))
+		local pBtn = makeButton(
+			penRow,
+			FormatNumber.Cash(snap.PenUpgradeCost),
+			Color3.fromRGB(70, 195, 95),
+			UDim2.new(0.32, 0, 0.72, 0),
+			UDim2.new(0.65, 0, 0.14, 0)
+		)
 		pBtn.MouseButton1Click:Connect(function()
 			local ok, msg = Remotes.Function("UpgradePen"):InvokeServer()
 			HUDController.Notify(msg, if ok then Color3.fromRGB(115, 255, 130) else Color3.fromRGB(255, 120, 120))
@@ -139,7 +143,10 @@ local function renderModal()
 			lbl.Parent = row
 
 			local btnText = if equipped then "EQUIPPED" elseif owned then "EQUIP" else FormatNumber.Cash(lasso.Price)
-			local btnCol = if equipped then Color3.fromRGB(90, 95, 115) elseif owned then Color3.fromRGB(70, 150, 245) else Color3.fromRGB(240, 165, 45)
+			local btnCol = if equipped
+				then Color3.fromRGB(90, 95, 115)
+				elseif owned then Color3.fromRGB(70, 150, 245)
+				else Color3.fromRGB(240, 165, 45)
 			local btn = makeButton(row, btnText, btnCol, UDim2.new(0.32, 0, 0.72, 0), UDim2.new(0.65, 0, 0.14, 0))
 			btn.MouseButton1Click:Connect(function()
 				local ok, msg = Remotes.Function(if owned then "EquipLasso" else "BuyLasso"):InvokeServer(lasso.Id)
@@ -160,7 +167,13 @@ local function renderModal()
 		box.Text = ""
 		box.Parent = codeRow
 		styleCorner(box, 8)
-		local rBtn = makeButton(codeRow, "REDEEM", Color3.fromRGB(165, 95, 255), UDim2.new(0.32, 0, 0.72, 0), UDim2.new(0.65, 0, 0.14, 0))
+		local rBtn = makeButton(
+			codeRow,
+			"REDEEM",
+			Color3.fromRGB(165, 95, 255),
+			UDim2.new(0.32, 0, 0.72, 0),
+			UDim2.new(0.65, 0, 0.14, 0)
+		)
 		rBtn.MouseButton1Click:Connect(function()
 			local ok, msg = Remotes.Function("RedeemCode"):InvokeServer(box.Text)
 			HUDController.Notify(msg, if ok then Color3.fromRGB(115, 255, 130) else Color3.fromRGB(255, 120, 120))
@@ -168,7 +181,6 @@ local function renderModal()
 				box.Text = ""
 			end
 		end)
-
 	elseif activeTab == "Pets" then
 		modalTitle.Text = string.format("My Animals (%d/%d Equipped)", snap.EquippedCount, snap.PenCapacity)
 		local sorted = table.clone(snap.Animals)
@@ -188,10 +200,17 @@ local function renderModal()
 				lbl.TextScaled = true
 				lbl.TextColor3 = Multipliers.RarityColors[cfg.Rarity] or Color3.new(1, 1, 1)
 				local mut = if inst.Mutation ~= "None" then inst.Mutation .. " " else ""
-				lbl.Text = string.format("%s%s (%s) • %s", mut, cfg.Name, inst.Size, FormatNumber.PerSec(inst.IncomePerSec))
+				lbl.Text =
+					string.format("%s%s (%s) • %s", mut, cfg.Name, inst.Size, FormatNumber.PerSec(inst.IncomePerSec))
 				lbl.Parent = row
 
-				local eqBtn = makeButton(row, if inst.Equipped then "UNEQUIP" else "EQUIP", if inst.Equipped then Color3.fromRGB(95, 105, 130) else Color3.fromRGB(70, 195, 95), UDim2.new(0.21, 0, 0.72, 0), UDim2.new(0.55, 0, 0.14, 0))
+				local eqBtn = makeButton(
+					row,
+					if inst.Equipped then "UNEQUIP" else "EQUIP",
+					if inst.Equipped then Color3.fromRGB(95, 105, 130) else Color3.fromRGB(70, 195, 95),
+					UDim2.new(0.21, 0, 0.72, 0),
+					UDim2.new(0.55, 0, 0.14, 0)
+				)
 				eqBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("ToggleEquipAnimal"):InvokeServer(inst.UID)
 					if not ok then
@@ -199,14 +218,22 @@ local function renderModal()
 					end
 				end)
 
-				local sellBtn = makeButton(row, "SELL", Color3.fromRGB(220, 75, 75), UDim2.new(0.2, 0, 0.72, 0), UDim2.new(0.78, 0, 0.14, 0))
+				local sellBtn = makeButton(
+					row,
+					"SELL",
+					Color3.fromRGB(220, 75, 75),
+					UDim2.new(0.2, 0, 0.72, 0),
+					UDim2.new(0.78, 0, 0.14, 0)
+				)
 				sellBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("SellAnimal"):InvokeServer(inst.UID)
-					HUDController.Notify(msg, if ok then Color3.fromRGB(255, 225, 90) else Color3.fromRGB(255, 120, 120))
+					HUDController.Notify(
+						msg,
+						if ok then Color3.fromRGB(255, 225, 90) else Color3.fromRGB(255, 120, 120)
+					)
 				end)
 			end
 		end
-
 	elseif activeTab == "Index" then
 		modalTitle.Text = "Animal Index & Trails"
 		for _, zone in Zones.List do
@@ -227,15 +254,32 @@ local function renderModal()
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.TextScaled = true
 			lbl.TextColor3 = zone.TrailColor
-			lbl.Text = string.format("%s: %d/%d  •  %s (+%d%% %s)", zone.Name, found, #zAnimals, zone.TrailName, zone.TrailBuffPercent, zone.TrailBuffType)
+			lbl.Text = string.format(
+				"%s: %d/%d  •  %s (+%d%% %s)",
+				zone.Name,
+				found,
+				#zAnimals,
+				zone.TrailName,
+				zone.TrailBuffPercent,
+				zone.TrailBuffType
+			)
 			lbl.Parent = row
 
 			if unlocked then
 				local isEq = snap.EquippedTrailZoneId == zone.Id
-				local btn = makeButton(row, if isEq then "ACTIVE" else "EQUIP", if isEq then Color3.fromRGB(85, 95, 120) else Color3.fromRGB(70, 185, 245), UDim2.new(0.32, 0, 0.72, 0), UDim2.new(0.65, 0, 0.14, 0))
+				local btn = makeButton(
+					row,
+					if isEq then "ACTIVE" else "EQUIP",
+					if isEq then Color3.fromRGB(85, 95, 120) else Color3.fromRGB(70, 185, 245),
+					UDim2.new(0.32, 0, 0.72, 0),
+					UDim2.new(0.65, 0, 0.14, 0)
+				)
 				btn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("EquipTrail"):InvokeServer(zone.Id)
-					HUDController.Notify(msg, if ok then Color3.fromRGB(115, 255, 210) else Color3.fromRGB(255, 120, 120))
+					HUDController.Notify(
+						msg,
+						if ok then Color3.fromRGB(115, 255, 210) else Color3.fromRGB(255, 120, 120)
+					)
 				end)
 			else
 				local req = Instance.new("TextLabel")
@@ -249,7 +293,6 @@ local function renderModal()
 				req.Parent = row
 			end
 		end
-
 	elseif activeTab == "Rebirth" then
 		modalTitle.Text = "Rebirth"
 		local row = addRow(140)
@@ -260,10 +303,21 @@ local function renderModal()
 		info.Font = Enum.Font.GothamBold
 		info.TextColor3 = Color3.new(1, 1, 1)
 		info.TextScaled = true
-		info.Text = string.format("Rebirths: %d  (Current: %.1fx Cash)\nResets Cash & Range • Keeps Animals, Lassos, Dummies & Trails\nCost: %s", snap.Rebirths, snap.RebirthMultiplier, FormatNumber.Cash(snap.NextRebirthCost))
+		info.Text = string.format(
+			"Rebirths: %d  (Current: %.1fx Cash)\nResets Cash & Range • Keeps Animals, Lassos, Dummies & Trails\nCost: %s",
+			snap.Rebirths,
+			snap.RebirthMultiplier,
+			FormatNumber.Cash(snap.NextRebirthCost)
+		)
 		info.Parent = row
 
-		local rbBtn = makeButton(row, "REBIRTH (+0.5x)", Color3.fromRGB(185, 85, 255), UDim2.new(0.6, 0, 0, 42), UDim2.new(0.2, 0, 0, 88))
+		local rbBtn = makeButton(
+			row,
+			"REBIRTH (+0.5x)",
+			Color3.fromRGB(185, 85, 255),
+			UDim2.new(0.6, 0, 0, 42),
+			UDim2.new(0.2, 0, 0, 88)
+		)
 		rbBtn.MouseButton1Click:Connect(function()
 			local ok, msg = Remotes.Function("PerformRebirth"):InvokeServer()
 			HUDController.Notify(msg, if ok then Color3.fromRGB(220, 145, 255) else Color3.fromRGB(255, 120, 120))
@@ -276,7 +330,6 @@ function HUDController.Init(): ScreenGui
 	sg.Name = "LassoHUD"
 	sg.ResetOnSpawn = false
 	sg.Parent = localPlayer:WaitForChild("PlayerGui")
-	screenGui = sg
 
 	-- Top stats bar
 	local topBar = Instance.new("Frame")
@@ -340,10 +393,12 @@ function HUDController.Init(): ScreenGui
 		end
 	end
 
-	makeButton(bot, "EQUIP BEST", Color3.fromRGB(70, 195, 95), UDim2.new(0, 118, 0, 46)).MouseButton1Click:Connect(function()
-		local _, msg = Remotes.Function("EquipBest"):InvokeServer()
-		HUDController.Notify(msg or "Equipped best!", Color3.fromRGB(115, 255, 130))
-	end)
+	makeButton(bot, "EQUIP BEST", Color3.fromRGB(70, 195, 95), UDim2.new(0, 118, 0, 46)).MouseButton1Click:Connect(
+		function()
+			local _, msg = Remotes.Function("EquipBest"):InvokeServer()
+			HUDController.Notify(msg or "Equipped best!", Color3.fromRGB(115, 255, 130))
+		end
+	)
 
 	local ab = makeButton(bot, "AUTO TRAIN", Color3.fromRGB(65, 145, 240), UDim2.new(0, 118, 0, 46))
 	ab.MouseButton1Click:Connect(function()
@@ -361,9 +416,11 @@ function HUDController.Init(): ScreenGui
 	makeButton(bot, "INDEX", Color3.fromRGB(55, 200, 195), UDim2.new(0, 96, 0, 46)).MouseButton1Click:Connect(function()
 		openTab("Index")
 	end)
-	makeButton(bot, "REBIRTH", Color3.fromRGB(175, 85, 255), UDim2.new(0, 108, 0, 46)).MouseButton1Click:Connect(function()
-		openTab("Rebirth")
-	end)
+	makeButton(bot, "REBIRTH", Color3.fromRGB(175, 85, 255), UDim2.new(0, 108, 0, 46)).MouseButton1Click:Connect(
+		function()
+			openTab("Rebirth")
+		end
+	)
 
 	-- Modal window
 	local mf = Instance.new("Frame")

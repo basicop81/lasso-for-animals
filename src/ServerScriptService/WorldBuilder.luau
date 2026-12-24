@@ -22,7 +22,14 @@ local function makePart(props: { [string]: any }): Part
 	return p
 end
 
-local function makeBillboard(parent: Instance, text: string, subText: string?, color: Color3, offsetY: number?, size: UDim2?)
+local function makeBillboard(
+	parent: Instance,
+	text: string,
+	subText: string?,
+	color: Color3,
+	offsetY: number?,
+	size: UDim2?
+)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = size or UDim2.new(0, 220, 0, 56)
 	bb.StudsOffset = Vector3.new(0, offsetY or 4, 0)
@@ -54,7 +61,13 @@ local function makeBillboard(parent: Instance, text: string, subText: string?, c
 	end
 end
 
-function WorldBuilder.Build(): { CorridorFolder: Folder, AnimalsFolder: Folder, PensFolder: Folder, DummiesFolder: Folder, ChestPrompt: ProximityPrompt }
+function WorldBuilder.Build(): {
+	CorridorFolder: Folder,
+	AnimalsFolder: Folder,
+	PensFolder: Folder,
+	DummiesFolder: Folder,
+	ChestPrompt: ProximityPrompt,
+}
 	local existing = workspace:FindFirstChild("LassoWorld")
 	if existing then
 		existing:Destroy()
@@ -268,10 +281,34 @@ function WorldBuilder.Build(): { CorridorFolder: Folder, AnimalsFolder: Folder, 
 
 		-- Low ranch fences
 		local fColor = Color3.fromRGB(145, 95, 50)
-		makePart({ Size = Vector3.new(16, 2.2, 0.6), Position = center + Vector3.new(0, 1.3, 7.5), Color = fColor, Material = Enum.Material.Wood, Parent = penModel })
-		makePart({ Size = Vector3.new(16, 2.2, 0.6), Position = center + Vector3.new(0, 1.3, -7.5), Color = fColor, Material = Enum.Material.Wood, Parent = penModel })
-		makePart({ Size = Vector3.new(0.6, 2.2, 15), Position = center + Vector3.new(8, 1.3, 0), Color = fColor, Material = Enum.Material.Wood, Parent = penModel })
-		makePart({ Size = Vector3.new(0.6, 2.2, 15), Position = center + Vector3.new(-8, 1.3, 0), Color = fColor, Material = Enum.Material.Wood, Parent = penModel })
+		makePart({
+			Size = Vector3.new(16, 2.2, 0.6),
+			Position = center + Vector3.new(0, 1.3, 7.5),
+			Color = fColor,
+			Material = Enum.Material.Wood,
+			Parent = penModel,
+		})
+		makePart({
+			Size = Vector3.new(16, 2.2, 0.6),
+			Position = center + Vector3.new(0, 1.3, -7.5),
+			Color = fColor,
+			Material = Enum.Material.Wood,
+			Parent = penModel,
+		})
+		makePart({
+			Size = Vector3.new(0.6, 2.2, 15),
+			Position = center + Vector3.new(8, 1.3, 0),
+			Color = fColor,
+			Material = Enum.Material.Wood,
+			Parent = penModel,
+		})
+		makePart({
+			Size = Vector3.new(0.6, 2.2, 15),
+			Position = center + Vector3.new(-8, 1.3, 0),
+			Color = fColor,
+			Material = Enum.Material.Wood,
+			Parent = penModel,
+		})
 
 		local signPost = makePart({
 			Name = "Sign",
@@ -281,7 +318,14 @@ function WorldBuilder.Build(): { CorridorFolder: Folder, AnimalsFolder: Folder, 
 			Material = Enum.Material.Wood,
 			Parent = penModel,
 		})
-		makeBillboard(signPost, "Empty Pen", "Auto-assigned on join", Color3.fromRGB(255, 230, 160), 3.6, UDim2.new(0, 180, 0, 46))
+		makeBillboard(
+			signPost,
+			"Empty Pen",
+			"Auto-assigned on join",
+			Color3.fromRGB(255, 230, 160),
+			3.6,
+			UDim2.new(0, 180, 0, 46)
+		)
 
 		local displayFolder = Instance.new("Folder")
 		displayFolder.Name = "DisplayAnimals"
@@ -297,7 +341,14 @@ function WorldBuilder.Build(): { CorridorFolder: Folder, AnimalsFolder: Folder, 
 		Material = Enum.Material.Metal,
 		Parent = root,
 	})
-	makeBillboard(chest, "FREE CHEST", "Claim 2x Boosts & Cash!", Color3.fromRGB(255, 235, 95), 3.8, UDim2.new(0, 210, 0, 50))
+	makeBillboard(
+		chest,
+		"FREE CHEST",
+		"Claim 2x Boosts & Cash!",
+		Color3.fromRGB(255, 235, 95),
+		3.8,
+		UDim2.new(0, 210, 0, 50)
+	)
 	local chestPrompt = Instance.new("ProximityPrompt")
 	chestPrompt.ActionText = "Claim Free Chest"
 	chestPrompt.ObjectText = "Bonus Reward"

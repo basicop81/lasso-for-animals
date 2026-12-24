@@ -27,7 +27,11 @@ type SpawnRecord = {
 local records: { [string]: SpawnRecord } = {}
 local animalsFolder: Folder? = nil
 
-function AnimalSpawnerService.BuildAnimalModel(config: Types.AnimalConfig, scaleFactor: number, mutation: Types.MutationId?): Model
+function AnimalSpawnerService.BuildAnimalModel(
+	config: Types.AnimalConfig,
+	scaleFactor: number,
+	mutation: Types.MutationId?
+): Model
 	local model = Instance.new("Model")
 	model.Name = config.Name
 
@@ -161,7 +165,8 @@ function AnimalSpawnerService.Init(folder: Folder)
 						-CORRIDOR_HALF_W,
 						CORRIDOR_HALF_W
 					)
-					local z = rec.BasePos.Z + math.cos(elapsed * rec.Speed * 0.65 + rec.Phase) * (rec.WanderRadius * 0.45)
+					local z = rec.BasePos.Z
+						+ math.cos(elapsed * rec.Speed * 0.65 + rec.Phase) * (rec.WanderRadius * 0.45)
 					local hop = math.abs(math.sin(elapsed * rec.Speed * 2.1 + rec.Phase)) * 0.6
 					local pos = Vector3.new(x, rec.BasePos.Y + hop, z)
 					local lookDir = math.cos(elapsed * rec.Speed + rec.Phase)

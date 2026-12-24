@@ -16,24 +16,9 @@ export type RarityId =
 	| "Ascended"
 	| "Infinite"
 
-export type SizeId =
-	"Normal"
-	| "Big"
-	| "Large"
-	| "Huge"
-	| "Massive"
-	| "Gigantic"
-	| "Colossal"
-	| "Titanic"
+export type SizeId = "Normal" | "Big" | "Large" | "Huge" | "Massive" | "Gigantic" | "Colossal" | "Titanic"
 
-export type MutationId =
-	"None"
-	| "Silver"
-	| "Gold"
-	| "Ruby"
-	| "Diamond"
-	| "Rainbow"
-	| "Frost"
+export type MutationId = "None" | "Silver" | "Gold" | "Ruby" | "Diamond" | "Rainbow" | "Frost"
 
 export type DiceType = "Normal" | "Golden" | "Rainbow"
 
@@ -140,13 +125,28 @@ export type PlayerData = {
 	Boosts: ActiveBoosts,
 }
 
+export type GlobalEventState = {
+	Id: string,
+	Name: string,
+	Description: string,
+	CashMultiplier: number,
+	RangeMultiplier: number,
+	LuckMultiplier: number,
+	EndsAt: number,
+	AccentColor: Color3,
+}
+
 export type HudSnapshot = {
 	Cash: number,
 	Range: number,
+	EffectiveRange: number,
 	IncomePerSec: number,
 	Rebirths: number,
 	RebirthMultiplier: number,
 	NextRebirthCost: number,
+	NextZoneName: string?,
+	NextZoneRangeRequired: number?,
+	CurrentZoneName: string,
 	PenCapacity: number,
 	PenUpgradeCost: number,
 	EquippedCount: number,
@@ -161,6 +161,7 @@ export type HudSnapshot = {
 	TrailRangeBonus: number,
 	AutoTrain: boolean,
 	Boosts: ActiveBoosts,
+	ActiveEvent: GlobalEventState?,
 	OfflineEarnings: number?,
 }
 

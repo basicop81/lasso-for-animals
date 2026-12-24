@@ -1,6 +1,5 @@
 --!strict
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -10,7 +9,6 @@ local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
 
 local RollFXController = {}
 
-local gui: ScreenGui? = nil
 local card: Frame? = nil
 local titleLbl: TextLabel? = nil
 local metaLbl: TextLabel? = nil
@@ -26,8 +24,6 @@ local DICE_COLORS: { [Types.DiceType]: Color3 } = {
 }
 
 function RollFXController.Init(parentGui: ScreenGui)
-	gui = parentGui
-
 	local f = Instance.new("Frame")
 	f.Name = "CaptureCard"
 	f.Size = UDim2.new(0, 390, 0, 165)
@@ -117,7 +113,13 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 	titleLbl.Text = string.format("%s%s (%s)", mutPrefix, result.AnimalName or "Animal", result.Rarity or "Common")
 	titleLbl.TextColor3 = Multipliers.RarityColors[result.Rarity or "Common"] or Color3.new(1, 1, 1)
 
-	metaLbl.Text = string.format("Size: %s (%dx)  •  Luck: %.2fx  •  %s", animal.Size, Multipliers.GetSizeMultiplier(animal.Size), result.TotalLuck or 1, result.ZoneName or "")
+	metaLbl.Text = string.format(
+		"Size: %s (%dx)  •  Luck: %.2fx  •  %s",
+		animal.Size,
+		Multipliers.GetSizeMultiplier(animal.Size),
+		result.TotalLuck or 1,
+		result.ZoneName or ""
+	)
 	incomeLbl.Text = "Earns " .. FormatNumber.PerSec(animal.IncomePerSec)
 
 	if result.CompletedZoneTrail then

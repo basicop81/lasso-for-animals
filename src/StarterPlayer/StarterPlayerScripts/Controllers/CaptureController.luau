@@ -132,9 +132,10 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 	hoverHighlight = hl
 
 	-- Listen for lasso visuals from all players
-	Remotes.Event("LassoVisual").OnClientEvent:Connect(function(_userId: number, startPos: Vector3, targetPos: Vector3, color: Color3)
-		playLassoArc(startPos, targetPos, color)
-	end)
+	Remotes.Event("LassoVisual").OnClientEvent
+		:Connect(function(_userId: number, startPos: Vector3, targetPos: Vector3, color: Color3)
+			playLassoArc(startPos, targetPos, color)
+		end)
 
 	-- Update hover highlight every frame
 	RunService.RenderStepped:Connect(function()
@@ -163,7 +164,10 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 		if gameProcessed then
 			return
 		end
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		if
+			input.UserInputType ~= Enum.UserInputType.MouseButton1
+			and input.UserInputType ~= Enum.UserInputType.Touch
+		then
 			return
 		end
 		if busy then

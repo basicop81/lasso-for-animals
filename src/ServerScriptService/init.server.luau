@@ -8,6 +8,8 @@ local WorldBuilder = require(script.WorldBuilder)
 
 local DataService = require(script.Services.DataService)
 local EconomyService = require(script.Services.EconomyService)
+local IndexService = require(script.Services.IndexService)
+local RebirthService = require(script.Services.RebirthService)
 local TrainingService = require(script.Services.TrainingService)
 local CaptureService = require(script.Services.CaptureService)
 local AnimalSpawnerService = require(script.Services.AnimalSpawnerService)
@@ -16,6 +18,7 @@ local AnimalSpawnerService = require(script.Services.AnimalSpawnerService)
 local world = WorldBuilder.Build()
 
 -- Init services
+DataService.StartAutoSave()
 AnimalSpawnerService.Init(world.AnimalsFolder)
 EconomyService.Init(world.PensFolder)
 TrainingService.Init(world.DummiesFolder)
@@ -23,11 +26,7 @@ TrainingService.Init(world.DummiesFolder)
 -- Free Chest prompt
 world.ChestPrompt.Triggered:Connect(function(player: Player)
 	local ok, msg = EconomyService.ClaimFreeChest(player)
-	EconomyService.Notify(
-		player,
-		msg,
-		if ok then Color3.fromRGB(255, 225, 75) else Color3.fromRGB(255, 130, 130)
-	)
+	EconomyService.Notify(player, msg, if ok then Color3.fromRGB(255, 225, 75) else Color3.fromRGB(255, 130, 130))
 end)
 
 -- Wire RemoteFunctions
@@ -94,14 +93,18 @@ Remotes.Function("UpgradePen").OnServerInvoke = function(player: Player)
 end
 
 Remotes.Function("PerformRebirth").OnServerInvoke = function(player: Player)
-	return EconomyService.PerformRebirth(player)
+	return RebirthService.Perform(player)
 end
 
 Remotes.Function("EquipTrail").OnServerInvoke = function(player: Player, zoneId: string)
 	if typeof(zoneId) ~= "string" then
 		return false, "Invalid zone"
 	end
-	return EconomyService.EquipTrail(player, zoneId)
+	local ok, msg = IndexService.EquipTrail(player, zoneId)
+	if ok then
+		EconomyService.PushSnapshot(player)
+	end
+	return ok, msg
 end
 
 Remotes.Function("RedeemCode").OnServerInvoke = function(player: Player, code: string)
@@ -126,7 +129,7 @@ local function onPlayerAdded(player: Player)
 
 	player.CharacterAdded:Connect(function()
 		task.wait(0.2)
-		EconomyService.ApplyCharacterTrail(player)
+		IndexService.ApplyCharacterTrail(player)
 	end)
 
 	task.delay(0.6, function()
@@ -146,13 +149,15 @@ for _, player in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(player: Player)
+	CaptureService.CleanupPlayer(player)
+	TrainingService.CleanupPlayer(player)
 	EconomyService.ReleasePen(player)
 	DataService.Unload(player)
 end)
 
 game:BindToClose(function()
 	for _, player in Players:GetPlayers() do
-		DataService.Save(player)
+		DataService.Save(player, true)
 	end
 end)
 

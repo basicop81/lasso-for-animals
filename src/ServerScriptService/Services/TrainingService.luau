@@ -15,6 +15,10 @@ local TrainingService = {}
 local lastTrainTime: { [number]: number } = {}
 local TRAIN_COOLDOWN = 0.25
 
+function TrainingService.CleanupPlayer(player: Player)
+	lastTrainTime[player.UserId] = nil
+end
+
 function TrainingService.GetBestUnlockedDummy(player: Player): any
 	local data = DataService.Get(player)
 	local best = Dummies.List[1]
@@ -56,7 +60,8 @@ function TrainingService.BuyOrTrainDummy(player: Player, dummyId: string): (bool
 	lastTrainTime[player.UserId] = now
 
 	local _, rangePct = DataService.GetTrailBonuses(data)
-	local gain = math.max(1, math.floor(dummy.RangePerHit * (1 + rangePct / 100) * DataService.GetRangeBoostMultiplier(data)))
+	local gain =
+		math.max(1, math.floor(dummy.RangePerHit * (1 + rangePct / 100) * DataService.GetRangeBoostMultiplier(data)))
 	data.Range += gain
 
 	Remotes.Event("TrainFeedback"):FireClient(player, gain, dummy.Id)
@@ -102,7 +107,12 @@ function TrainingService.Init(dummiesFolder: Folder)
 					local best = TrainingService.GetBestUnlockedDummy(player)
 					if best then
 						local _, rangePct = DataService.GetTrailBonuses(data)
-						local gain = math.max(1, math.floor(best.RangePerHit * (1 + rangePct / 100) * DataService.GetRangeBoostMultiplier(data)))
+						local gain = math.max(
+							1,
+							math.floor(
+								best.RangePerHit * (1 + rangePct / 100) * DataService.GetRangeBoostMultiplier(data)
+							)
+						)
 						data.Range += gain
 						Remotes.Event("TrainFeedback"):FireClient(player, gain, best.Id)
 						EconomyService.PushSnapshot(player)

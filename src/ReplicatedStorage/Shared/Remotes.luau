@@ -12,6 +12,7 @@ local REMOTE_EVENTS = {
 	"LassoVisual",
 	"TrainFeedback",
 	"OfflineEarnings",
+	"EventUpdated",
 }
 
 local REMOTE_FUNCTIONS = {

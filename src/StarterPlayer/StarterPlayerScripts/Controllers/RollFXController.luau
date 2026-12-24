@@ -10,6 +10,7 @@ local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
 local RollFXController = {}
 
 local card: Frame? = nil
+local stroke: UIStroke? = nil
 local titleLbl: TextLabel? = nil
 local metaLbl: TextLabel? = nil
 local diceRow: Frame? = nil
@@ -26,26 +27,27 @@ local DICE_COLORS: { [Types.DiceType]: Color3 } = {
 function RollFXController.Init(parentGui: ScreenGui)
 	local f = Instance.new("Frame")
 	f.Name = "CaptureCard"
-	f.Size = UDim2.new(0, 390, 0, 165)
-	f.Position = UDim2.new(0.5, -195, 0.14, 0)
-	f.BackgroundColor3 = Color3.fromRGB(22, 26, 36)
-	f.BackgroundTransparency = 0.08
+	f.Size = UDim2.fromOffset(410, 170)
+	f.Position = UDim2.new(0.5, -205, 0.16, 0)
+	f.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+	f.BackgroundTransparency = 0.06
 	f.Visible = false
 	f.Parent = parentGui
 	card = f
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
+	corner.CornerRadius = UDim.new(0, 16)
 	corner.Parent = f
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Color = Color3.fromRGB(255, 215, 75)
-	stroke.Parent = f
+	local s = Instance.new("UIStroke")
+	s.Thickness = 3
+	s.Color = Color3.fromRGB(255, 215, 75)
+	s.Parent = f
+	stroke = s
 
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.new(1, -24, 0, 36)
-	t.Position = UDim2.new(0, 12, 0, 10)
+	t.Position = UDim2.fromOffset(12, 12)
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.FredokaOne
 	t.TextScaled = true
@@ -54,8 +56,8 @@ function RollFXController.Init(parentGui: ScreenGui)
 	titleLbl = t
 
 	local m = Instance.new("TextLabel")
-	m.Size = UDim2.new(1, -24, 0, 24)
-	m.Position = UDim2.new(0, 12, 0, 46)
+	m.Size = UDim2.new(1, -24, 0, 22)
+	m.Position = UDim2.fromOffset(12, 50)
 	m.BackgroundTransparency = 1
 	m.Font = Enum.Font.GothamBold
 	m.TextScaled = true
@@ -65,7 +67,7 @@ function RollFXController.Init(parentGui: ScreenGui)
 
 	local dRow = Instance.new("Frame")
 	dRow.Size = UDim2.new(1, -24, 0, 42)
-	dRow.Position = UDim2.new(0, 12, 0, 76)
+	dRow.Position = UDim2.fromOffset(12, 78)
 	dRow.BackgroundTransparency = 1
 	dRow.Parent = f
 	diceRow = dRow
@@ -78,7 +80,7 @@ function RollFXController.Init(parentGui: ScreenGui)
 
 	local inc = Instance.new("TextLabel")
 	inc.Size = UDim2.new(1, -24, 0, 28)
-	inc.Position = UDim2.new(0, 12, 0, 124)
+	inc.Position = UDim2.fromOffset(12, 128)
 	inc.BackgroundTransparency = 1
 	inc.Font = Enum.Font.FredokaOne
 	inc.TextScaled = true
@@ -87,8 +89,8 @@ function RollFXController.Init(parentGui: ScreenGui)
 	incomeLbl = inc
 
 	local b = Instance.new("TextLabel")
-	b.Size = UDim2.new(0, 140, 0, 24)
-	b.Position = UDim2.new(1, -148, 0, -14)
+	b.Size = UDim2.fromOffset(165, 26)
+	b.Position = UDim2.new(1, -172, 0, -14)
 	b.BackgroundColor3 = Color3.fromRGB(255, 185, 35)
 	b.Font = Enum.Font.GothamBlack
 	b.TextScaled = true
@@ -109,9 +111,13 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 	local myToken = currentHideToken
 
 	local animal = result.Animal
+	local rarityColor = Multipliers.RarityColors[result.Rarity or "Common"] or Color3.new(1, 1, 1)
 	local mutPrefix = if animal.Mutation ~= "None" then animal.Mutation .. " " else ""
 	titleLbl.Text = string.format("%s%s (%s)", mutPrefix, result.AnimalName or "Animal", result.Rarity or "Common")
-	titleLbl.TextColor3 = Multipliers.RarityColors[result.Rarity or "Common"] or Color3.new(1, 1, 1)
+	titleLbl.TextColor3 = rarityColor
+	if stroke then
+		stroke.Color = if animal.Mutation ~= "None" then Multipliers.GetMutationColor(animal.Mutation) else rarityColor
+	end
 
 	metaLbl.Text = string.format(
 		"Size: %s (%dx)  •  Luck: %.2fx  •  %s",
@@ -134,7 +140,6 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 		badgeLbl.Visible = false
 	end
 
-	-- Clear & render dice pills
 	for _, child in diceRow:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -148,7 +153,7 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 			pill.Font = Enum.Font.GothamBlack
 			pill.TextColor3 = Color3.fromRGB(20, 22, 30)
 			pill.TextScaled = true
-			pill.Text = string.format("🎲%d  %.1fx", roll.RolledValue, roll.Multiplier)
+			pill.Text = string.format("D%d  %.1fx", roll.RolledValue, roll.Multiplier)
 			pill.Parent = diceRow
 
 			local pc = Instance.new("UICorner")
@@ -158,9 +163,9 @@ function RollFXController.ShowCapture(result: Types.CaptureResult)
 	end
 
 	card.Visible = true
-	card.Position = UDim2.new(0.5, -195, 0.08, 0)
-	TweenService:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, -195, 0.14, 0),
+	card.Position = UDim2.new(0.5, -205, 0.1, 0)
+	TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, -205, 0.16, 0),
 	}):Play()
 
 	task.delay(3.0, function()

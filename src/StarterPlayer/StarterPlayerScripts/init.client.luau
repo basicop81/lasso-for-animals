@@ -48,13 +48,15 @@ Remotes.Event("TrainFeedback").OnClientEvent:Connect(function(gain: number)
 end)
 
 Remotes.Event("OfflineEarnings").OnClientEvent:Connect(function(earned: number)
-	HUDController.Notify("Welcome back! Offline earnings: " .. FormatNumber.Cash(earned), Color3.fromRGB(255, 225, 85))
+	HUDController.ShowOfflineEarnings(earned)
+end)
+
+Remotes.Event("EventUpdated").OnClientEvent:Connect(function()
+	-- Refreshed through regular StateUpdated snapshot
 end)
 
 Remotes.Event("OpenShop").OnClientEvent:Connect(function()
-	if HUDController.OpenTab then
-		HUDController.OpenTab("Shop")
-	end
+	HUDController.OpenTab("Shop")
 end)
 
 -- Initial snapshot pull

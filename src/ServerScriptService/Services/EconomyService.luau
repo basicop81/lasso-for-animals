@@ -136,7 +136,7 @@ function EconomyService.ReleasePen(player: Player)
 		if displayFolder then
 			displayFolder:ClearAllChildren()
 		end
-		updatePenSign(pen, "Empty Pen", "Auto-assigned on join")
+		updatePenSign(pen, "", "")
 		playerPenMap[player.UserId] = nil
 	end
 end

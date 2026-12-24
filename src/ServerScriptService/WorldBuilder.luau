@@ -9,7 +9,7 @@ local FormatNumber = require(ReplicatedStorage.Shared.FormatNumber)
 
 local WorldBuilder = {}
 
-local CORRIDOR_WIDTH = 48
+local CORRIDOR_WIDTH = 50
 local DECK_Y = 8
 local CORRIDOR_Y = 0
 
@@ -24,55 +24,98 @@ local function makePart(props: { [string]: any }): Part
 	return p
 end
 
-local function makeBillboard(
+-- World-space stud-sized BillboardGui so labels scale naturally with distance and NEVER overlap!
+local function makeWorldLabel(
 	parent: Instance,
 	text: string,
 	subText: string?,
 	color: Color3,
-	offsetY: number?,
-	size: UDim2?,
-	maxDistance: number?
+	offsetY: number,
+	studW: number,
+	studH: number,
+	maxDistance: number
 )
 	local bb = Instance.new("BillboardGui")
-	bb.Size = size or UDim2.fromOffset(220, 56)
-	bb.StudsOffset = Vector3.new(0, offsetY or 4, 0)
+	bb.Size = UDim2.fromScale(studW, studH)
+	bb.StudsOffset = Vector3.new(0, offsetY, 0)
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = maxDistance or 180
+	bb.LightInfluence = 0
+	bb.MaxDistance = maxDistance
 	bb.Parent = parent
 
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = if subText then UDim2.fromScale(1, 0.58) else UDim2.fromScale(1, 1)
+	lbl.Size = if subText then UDim2.fromScale(1, 0.6) else UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = text
 	lbl.TextColor3 = color
 	lbl.TextScaled = true
 	lbl.Font = Enum.Font.FredokaOne
-	lbl.TextStrokeTransparency = 0.2
+	lbl.TextStrokeTransparency = 0.25
+	lbl.TextStrokeColor3 = Color3.fromRGB(20, 22, 30)
 	lbl.Parent = bb
 
 	if subText then
 		local sub = Instance.new("TextLabel")
-		sub.Size = UDim2.fromScale(1, 0.42)
-		sub.Position = UDim2.fromScale(0, 0.58)
+		sub.Size = UDim2.fromScale(1, 0.4)
+		sub.Position = UDim2.fromScale(0, 0.6)
 		sub.BackgroundTransparency = 1
 		sub.Text = subText
 		sub.TextColor3 = Color3.fromRGB(255, 255, 255)
 		sub.TextScaled = true
 		sub.Font = Enum.Font.GothamBold
 		sub.TextStrokeTransparency = 0.3
+		sub.TextStrokeColor3 = Color3.fromRGB(20, 22, 30)
 		sub.Parent = bb
 	end
 end
 
+-- Crisp SurfaceGui painted directly onto the -Z (player-facing) side of each Biome Arch Banner
+local function makeArchSurfaceText(banner: BasePart, title: string, subtitle: string, titleColor: Color3)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front -- -Z faces toward the firing line deck!
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 32
+	sg.LightInfluence = 0
+	sg.Parent = banner
+
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(24, 28, 38)
+	bg.BackgroundTransparency = 0.25
+	bg.BorderSizePixel = 0
+	bg.Parent = sg
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(0.96, 0.58)
+	lbl.Position = UDim2.fromScale(0.02, 0.04)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = string.upper(title)
+	lbl.TextColor3 = titleColor
+	lbl.TextScaled = true
+	lbl.Font = Enum.Font.FredokaOne
+	lbl.TextStrokeTransparency = 0.15
+	lbl.Parent = bg
+
+	local sub = Instance.new("TextLabel")
+	sub.Size = UDim2.fromScale(0.96, 0.34)
+	sub.Position = UDim2.fromScale(0.02, 0.62)
+	sub.BackgroundTransparency = 1
+	sub.Text = subtitle
+	sub.TextColor3 = Color3.new(1, 1, 1)
+	sub.TextScaled = true
+	sub.Font = Enum.Font.GothamBlack
+	sub.TextStrokeTransparency = 0.25
+	sub.Parent = bg
+end
+
 local function setupLighting()
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 2.4
-	Lighting.ExposureCompensation = 0.1
-	Lighting.Ambient = Color3.fromRGB(120, 128, 145)
-	Lighting.OutdoorAmbient = Color3.fromRGB(135, 145, 160)
+	Lighting.ClockTime = 14.2
+	Lighting.Brightness = 2.5
+	Lighting.ExposureCompensation = 0.12
+	Lighting.Ambient = Color3.fromRGB(130, 138, 155)
+	Lighting.OutdoorAmbient = Color3.fromRGB(145, 158, 175)
 	Lighting.GlobalShadows = true
 
-	-- Remove old post-processing so rebuilds stay clean
 	for _, cls in { "Atmosphere", "ColorCorrectionEffect", "BloomEffect", "SunRaysEffect" } do
 		local old = Lighting:FindFirstChildOfClass(cls)
 		if old then
@@ -81,30 +124,30 @@ local function setupLighting()
 	end
 
 	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.24
-	atmo.Offset = 0.15
-	atmo.Color = Color3.fromRGB(195, 220, 255)
-	atmo.Decay = Color3.fromRGB(255, 225, 175)
-	atmo.Glare = 0.25
-	atmo.Haze = 1.1
+	atmo.Density = 0.2
+	atmo.Offset = 0.18
+	atmo.Color = Color3.fromRGB(190, 222, 255)
+	atmo.Decay = Color3.fromRGB(255, 228, 185)
+	atmo.Glare = 0.2
+	atmo.Haze = 0.9
 	atmo.Parent = Lighting
 
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Brightness = 0.03
+	cc.Brightness = 0.04
 	cc.Contrast = 0.08
-	cc.Saturation = 0.18
+	cc.Saturation = 0.2
 	cc.TintColor = Color3.fromRGB(255, 252, 245)
 	cc.Parent = Lighting
 
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.35
+	bloom.Intensity = 0.3
 	bloom.Size = 18
-	bloom.Threshold = 1.05
+	bloom.Threshold = 1.1
 	bloom.Parent = Lighting
 
 	local sunRays = Instance.new("SunRaysEffect")
 	sunRays.Intensity = 0.08
-	sunRays.Spread = 0.55
+	sunRays.Spread = 0.5
 	sunRays.Parent = Lighting
 end
 
@@ -153,6 +196,31 @@ local function addTree(
 	end
 end
 
+local function addCloud(parent: Instance, pos: Vector3, scale: number)
+	makePart({
+		Name = "Cloud",
+		Size = Vector3.new(26 * scale, 5 * scale, 16 * scale),
+		Position = pos,
+		Color = Color3.fromRGB(252, 253, 255),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.12,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CloudPuff",
+		Size = Vector3.new(16 * scale, 4.5 * scale, 12 * scale),
+		Position = pos + Vector3.new(2 * scale, 3 * scale, 0),
+		Color = Color3.fromRGB(255, 255, 255),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.12,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+end
+
 local function addCrystal(parent: Instance, pos: Vector3, color: Color3, height: number, neon: boolean?)
 	makePart({
 		Name = "Crystal",
@@ -174,7 +242,7 @@ local function addBiomeProps(parent: Instance, zone: any)
 	for _, side in { -1, 1 } do
 		for i = 0, 2 do
 			local z = zone.StartZ + 11 + i * 16
-			local x = side * (halfW - 4.2)
+			local x = side * (halfW - 4.4)
 			local basePos = Vector3.new(x, CORRIDOR_Y, z)
 
 			if zone.Id == "Farm" then
@@ -371,52 +439,86 @@ local function addBiomeProps(parent: Instance, zone: any)
 end
 
 local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPrompt)
-	-- Outer horizon ground plane so there is NEVER an empty void
+	-- Bright expansive valley grass floor (NO empty void anywhere!)
 	makePart({
 		Name = "ValleyFloor",
-		Size = Vector3.new(420, 4, Zones.TotalLength + 340),
-		Position = Vector3.new(0, CORRIDOR_Y - 5.5, Zones.TotalLength * 0.5 - 40),
-		Color = Color3.fromRGB(92, 148, 72),
+		Size = Vector3.new(640, 4, Zones.TotalLength + 460),
+		Position = Vector3.new(0, CORRIDOR_Y - 5.2, Zones.TotalLength * 0.5 - 40),
+		Color = Color3.fromRGB(98, 165, 76),
 		Material = Enum.Material.Grass,
 		Parent = root,
 	})
 
-	-- Distant canyon ridges flanking the whole valley
+	-- Layered rolling green hillsides instead of harsh concrete bunker walls!
+	local hillsFolder = Instance.new("Folder")
+	hillsFolder.Name = "RollingHills"
+	hillsFolder.Parent = root
+
 	for _, side in { -1, 1 } do
-		makePart({
-			Name = "OuterRidge_" .. tostring(side),
-			Size = Vector3.new(65, 42, Zones.TotalLength + 260),
-			Position = Vector3.new(side * 95, CORRIDOR_Y + 14, Zones.TotalLength * 0.5),
-			Color = Color3.fromRGB(130, 122, 108),
-			Material = Enum.Material.Rock,
-			Parent = root,
-		})
+		for i = 0, 9 do
+			local z = -40 + i * 115
+			local h = 16 + (i % 3) * 8 + math.abs((side + i) % 2) * 6
+			makePart({
+				Name = "HillBase",
+				Size = Vector3.new(70, h, 108),
+				Position = Vector3.new(side * (92 + (i % 2) * 14), CORRIDOR_Y + h * 0.5 - 3, z),
+				Color = Color3.fromRGB(94, 152, 74),
+				Material = Enum.Material.Grass,
+				Parent = hillsFolder,
+			})
+			makePart({
+				Name = "HillTop",
+				Size = Vector3.new(44, h * 0.55, 76),
+				Position = Vector3.new(side * (112 + (i % 2) * 10), CORRIDOR_Y + h + h * 0.2 - 4, z + 6),
+				Color = Color3.fromRGB(116, 178, 86),
+				Material = Enum.Material.Grass,
+				Parent = hillsFolder,
+			})
+		end
 	end
 
-	-- Back hill behind ranch deck
+	-- Soft sky clouds scattered down the valley horizon
+	for i = 1, 14 do
+		local side = if i % 2 == 0 then 1 else -1
+		addCloud(
+			hillsFolder,
+			Vector3.new(side * (42 + (i % 3) * 30), 68 + (i % 4) * 8, i * 75 - 40),
+			0.9 + (i % 3) * 0.35
+		)
+	end
+
+	-- Scenic sloped hill behind the ranch deck
 	makePart({
-		Name = "BackMountain",
-		Size = Vector3.new(260, 48, 55),
-		Position = Vector3.new(0, CORRIDOR_Y + 18, -98),
-		Color = Color3.fromRGB(115, 140, 88),
+		Name = "BackHillLow",
+		Size = Vector3.new(300, 18, 52),
+		Position = Vector3.new(0, CORRIDOR_Y + 6, -96),
+		Color = Color3.fromRGB(96, 156, 74),
 		Material = Enum.Material.Grass,
-		Parent = root,
+		Parent = hillsFolder,
+	})
+	makePart({
+		Name = "BackHillHigh",
+		Size = Vector3.new(220, 26, 40),
+		Position = Vector3.new(-15, CORRIDOR_Y + 18, -118),
+		Color = Color3.fromRGB(114, 175, 84),
+		Material = Enum.Material.Grass,
+		Parent = hillsFolder,
 	})
 
 	-- Main elevated Ranch Deck (grass plaza + stone cliff skirt)
 	makePart({
 		Name = "RanchCliff",
-		Size = Vector3.new(118, 12, 92),
+		Size = Vector3.new(136, 12, 92),
 		Position = Vector3.new(0, DECK_Y - 6.2, -26),
-		Color = Color3.fromRGB(132, 120, 104),
+		Color = Color3.fromRGB(142, 126, 106),
 		Material = Enum.Material.Cobblestone,
 		Parent = root,
 	})
 	makePart({
 		Name = "RanchDeck",
-		Size = Vector3.new(118, 0.8, 92),
+		Size = Vector3.new(136, 0.8, 92),
 		Position = Vector3.new(0, DECK_Y - 0.1, -26),
-		Color = Color3.fromRGB(122, 185, 92),
+		Color = Color3.fromRGB(122, 188, 92),
 		Material = Enum.Material.Grass,
 		Parent = root,
 	})
@@ -440,7 +542,6 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 		Material = Enum.Material.WoodPlanks,
 		Parent = root,
 	})
-	-- Timber cliff supports under firing line
 	for _, x in { -22, -8, 8, 22 } do
 		makePart({
 			Name = "DeckSupport",
@@ -451,7 +552,6 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 			Parent = root,
 		})
 	end
-	-- Side guardrails (leave center open so throwing sightline is spotless)
 	for _, side in { -1, 1 } do
 		makePart({
 			Name = "DeckRail",
@@ -474,19 +574,20 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 		Parent = root,
 	})
 
-	-- Spawn location right behind firing line
+	-- Spawn location facing STRAIGHT DOWN (+Z) the biome corridor!
 	local spawnLoc = Instance.new("SpawnLocation")
 	spawnLoc.Name = "RanchSpawn"
 	spawnLoc.Anchored = true
-	spawnLoc.Size = Vector3.new(10, 1, 10)
-	spawnLoc.Position = Vector3.new(0, DECK_Y + 0.6, 2)
+	spawnLoc.Size = Vector3.new(8, 1, 8)
+	spawnLoc.CFrame = CFrame.lookAt(Vector3.new(0, DECK_Y + 0.6, 11), Vector3.new(0, DECK_Y + 0.6, 120))
 	spawnLoc.Transparency = 1
 	spawnLoc.CanCollide = false
 	spawnLoc.Neutral = true
+	spawnLoc.Duration = 0 -- No distracting blue bubble forcefield on spawn!
 	spawnLoc.Parent = root
 
 	-- Lasso Shop Kiosk (center-left back plaza)
-	local shopBase = Vector3.new(-14, DECK_Y, -34)
+	local shopBase = Vector3.new(-15, DECK_Y, -34)
 	makePart({
 		Name = "ShopCounter",
 		Size = Vector3.new(12, 3.4, 5),
@@ -513,15 +614,7 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 		Material = Enum.Material.Fabric,
 		Parent = root,
 	})
-	makeBillboard(
-		awning,
-		"LASSO SHOP",
-		"Upgrades, Pens & Codes!",
-		Color3.fromRGB(255, 240, 120),
-		3.6,
-		UDim2.fromOffset(220, 52),
-		140
-	)
+	makeWorldLabel(awning, "LASSO SHOP", "Gear & Codes", Color3.fromRGB(255, 240, 120), 2.8, 12, 3.4, 90)
 	local shopPrompt = Instance.new("ProximityPrompt")
 	shopPrompt.ActionText = "Open Shop"
 	shopPrompt.ObjectText = "Lasso Shop"
@@ -529,8 +622,8 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 	shopPrompt.HoldDuration = 0
 	shopPrompt.Parent = awning
 
-	-- Free Daily/Group Chest (center-right back plaza) on stone pedestal
-	local chestPos = Vector3.new(12, DECK_Y, -34)
+	-- Free Chest (center-right back plaza) on marble pedestal
+	local chestPos = Vector3.new(14, DECK_Y, -34)
 	makePart({
 		Name = "ChestPedestal",
 		Size = Vector3.new(8, 1, 7),
@@ -564,15 +657,7 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 		CanCollide = false,
 		Parent = root,
 	})
-	makeBillboard(
-		chest,
-		"FREE CHEST",
-		"Bonus Cash + 2x Boosts!",
-		Color3.fromRGB(255, 235, 95),
-		4.0,
-		UDim2.fromOffset(220, 52),
-		140
-	)
+	makeWorldLabel(chest, "FREE CHEST", "Cash + 2x Boosts", Color3.fromRGB(255, 235, 95), 3.4, 11, 3.2, 90)
 	local chestPrompt = Instance.new("ProximityPrompt")
 	chestPrompt.ActionText = "Claim Free Chest"
 	chestPrompt.ObjectText = "Bonus Reward"
@@ -581,9 +666,9 @@ local function buildRanchDeckProps(root: Folder): (ProximityPrompt, ProximityPro
 	chestPrompt.Parent = chest
 
 	-- Warm decorative ranch trees framing the deck corners
-	addTree(root, Vector3.new(-52, DECK_Y, -62), Color3.fromRGB(108, 72, 44), Color3.fromRGB(78, 155, 65), 8, false)
-	addTree(root, Vector3.new(52, DECK_Y, -62), Color3.fromRGB(108, 72, 44), Color3.fromRGB(78, 155, 65), 9, false)
-	addTree(root, Vector3.new(50, DECK_Y, 12), Color3.fromRGB(108, 72, 44), Color3.fromRGB(95, 170, 72), 7.5, false)
+	addTree(root, Vector3.new(-60, DECK_Y, -60), Color3.fromRGB(108, 72, 44), Color3.fromRGB(78, 155, 65), 8.5, false)
+	addTree(root, Vector3.new(60, DECK_Y, -60), Color3.fromRGB(108, 72, 44), Color3.fromRGB(78, 155, 65), 9.5, false)
+	addTree(root, Vector3.new(58, DECK_Y, 10), Color3.fromRGB(108, 72, 44), Color3.fromRGB(95, 170, 72), 7.5, false)
 
 	return chestPrompt, shopPrompt
 end
@@ -629,7 +714,7 @@ function WorldBuilder.Build(): {
 
 	local chestPrompt, shopPrompt = buildRanchDeckProps(root)
 
-	-- 18-Biome Corridor + Props + Range Gate Thresholds
+	-- 18-Biome Corridor + Props + Crisp SurfaceGui Archways
 	for _, zone in Zones.List do
 		local centerZ = zone.StartZ + zone.Length * 0.5
 		local floorPart = makePart({
@@ -646,7 +731,6 @@ function WorldBuilder.Build(): {
 		})
 		floorPart:SetAttribute("ZoneId", zone.Id)
 
-		-- Subtle glowing floor border strip marking the biome gate
 		if zone.RangeRequired > 0 then
 			makePart({
 				Name = "GateLine_" .. zone.Id,
@@ -659,25 +743,25 @@ function WorldBuilder.Build(): {
 			})
 		end
 
-		-- Side canyon walls framing the corridor
 		for _, side in { -1, 1 } do
 			makePart({
 				Name = "Wall_" .. zone.Id .. "_" .. tostring(side),
-				Size = Vector3.new(3.5, 16, zone.Length),
-				Position = Vector3.new(side * (CORRIDOR_WIDTH * 0.5 + 1.75), CORRIDOR_Y + 6.5, centerZ),
+				Size = Vector3.new(3.2, 12, zone.Length),
+				Position = Vector3.new(side * (CORRIDOR_WIDTH * 0.5 + 1.6), CORRIDOR_Y + 5, centerZ),
 				Color = zone.AccentColor,
 				Material = Enum.Material.SmoothPlastic,
 				Parent = corridorFolder,
 			})
 		end
 
-		-- Biome entrance arch / sign
+		-- High clean biome archway so the corridor sightline stays wide open!
 		local archZ = zone.StartZ + 0.5
+		local archHeight = 20
 		for _, side in { -1, 1 } do
 			makePart({
 				Name = "ArchPillar_" .. zone.Id,
-				Size = Vector3.new(2.2, 17, 2.2),
-				Position = Vector3.new(side * (CORRIDOR_WIDTH * 0.5 - 0.8), CORRIDOR_Y + 8.5, archZ),
+				Size = Vector3.new(2.4, archHeight, 2.4),
+				Position = Vector3.new(side * (CORRIDOR_WIDTH * 0.5 - 0.8), CORRIDOR_Y + archHeight * 0.5, archZ),
 				Color = zone.AccentColor,
 				Material = Enum.Material.Wood,
 				Parent = corridorFolder,
@@ -685,23 +769,22 @@ function WorldBuilder.Build(): {
 		end
 		local banner = makePart({
 			Name = "ArchBanner_" .. zone.Id,
-			Size = Vector3.new(CORRIDOR_WIDTH, 3.4, 1.8),
-			Position = Vector3.new(0, CORRIDOR_Y + 16.5, archZ),
+			Size = Vector3.new(CORRIDOR_WIDTH - 1, 5.2, 1.8),
+			Position = Vector3.new(0, CORRIDOR_Y + archHeight + 1.2, archZ),
 			Color = zone.GroundColor,
 			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
 			Parent = corridorFolder,
 		})
 		local reqText = if zone.RangeRequired == 0
-			then "Starter Zone"
-			else FormatNumber.Abbreviate(zone.RangeRequired) .. " Range"
-		makeBillboard(banner, zone.Name, reqText, Color3.fromRGB(255, 245, 175), 0, UDim2.fromOffset(270, 74), 260)
+			then "STARTER ZONE"
+			else FormatNumber.Abbreviate(zone.RangeRequired) .. " RANGE"
+		makeArchSurfaceText(banner, zone.Name, reqText, Color3.fromRGB(255, 240, 125))
 
-		-- Themed biome edge props (center lane left open for clean lasso aiming)
 		addBiomeProps(propsFolder, zone)
 	end
 
-	-- Portal-like end wall at Alien Planet
+	-- Portal end wall at Alien Planet
 	makePart({
 		Name = "EndWall",
 		Size = Vector3.new(CORRIDOR_WIDTH + 6, 26, 4),
@@ -711,22 +794,22 @@ function WorldBuilder.Build(): {
 		Parent = corridorFolder,
 	})
 
-	-- Training Dummy Stands along right side of deck on a sparring pad
+	-- Training Dummy Stands along right side of deck on a spacious sparring pad
 	makePart({
 		Name = "TrainingPad",
-		Size = Vector3.new(26, 0.35, 52),
-		Position = Vector3.new(36, DECK_Y + 0.3, -16),
-		Color = Color3.fromRGB(205, 172, 120),
+		Size = Vector3.new(30, 0.35, 58),
+		Position = Vector3.new(44, DECK_Y + 0.3, -16),
+		Color = Color3.fromRGB(210, 178, 124),
 		Material = Enum.Material.Sand,
 		Parent = root,
 	})
 
-	local startDummyX = 30
-	local startDummyZ = 2
+	local startDummyX = 37
+	local startDummyZ = 4
 	for i, dummy in Dummies.List do
 		local col = (i - 1) % 2
 		local row = math.floor((i - 1) / 2)
-		local pos = Vector3.new(startDummyX + col * 11.5, DECK_Y + 0.45, startDummyZ - row * 12)
+		local pos = Vector3.new(startDummyX + col * 14, DECK_Y + 0.45, startDummyZ - row * 14)
 
 		local model = Instance.new("Model")
 		model.Name = "Dummy_" .. dummy.Id
@@ -752,7 +835,6 @@ function WorldBuilder.Build(): {
 		})
 		model.PrimaryPart = body
 
-		-- Arms crossbar
 		makePart({
 			Name = "Arms",
 			Size = Vector3.new(5.0, 0.9, 0.9),
@@ -762,7 +844,6 @@ function WorldBuilder.Build(): {
 			Parent = model,
 		})
 
-		-- Bullseye head
 		makePart({
 			Name = "Head",
 			Shape = Enum.PartType.Ball,
@@ -774,9 +855,9 @@ function WorldBuilder.Build(): {
 		})
 
 		local subLabel = if dummy.Price == 0
-			then "+" .. FormatNumber.Abbreviate(dummy.RangePerHit) .. " Range"
-			else "+" .. FormatNumber.Abbreviate(dummy.RangePerHit) .. " Rng | " .. FormatNumber.Cash(dummy.Price)
-		makeBillboard(body, dummy.Name, subLabel, dummy.Color, 5.3, UDim2.fromOffset(210, 52), 110)
+			then "+" .. FormatNumber.Abbreviate(dummy.RangePerHit) .. " Rng"
+			else "+" .. FormatNumber.Abbreviate(dummy.RangePerHit) .. " | " .. FormatNumber.Cash(dummy.Price)
+		makeWorldLabel(body, dummy.Name, subLabel, dummy.Color, 5.4, 9.5, 2.6, 55)
 
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Train / Unlock"
@@ -786,8 +867,8 @@ function WorldBuilder.Build(): {
 		prompt.Parent = body
 	end
 
-	-- 6 Personal Ranch Pens along the left side of the deck
-	local penStartX = -32
+	-- 6 Personal Ranch Pens along left side of deck (blank signs until owned!)
+	local penStartX = -38
 	local penStartZ = 0
 	for slot = 1, 6 do
 		local col = (slot - 1) % 2
@@ -843,7 +924,6 @@ function WorldBuilder.Build(): {
 				Parent = penModel,
 			})
 		end
-		-- Corner fence posts
 		for _, px in { -8.1, 8.1 } do
 			for _, pz in { -7.6, 7.6 } do
 				makePart({
@@ -864,15 +944,7 @@ function WorldBuilder.Build(): {
 			Material = Enum.Material.Wood,
 			Parent = penModel,
 		})
-		makeBillboard(
-			signPost,
-			"Empty Pen",
-			"Auto-assigned on join",
-			Color3.fromRGB(255, 232, 155),
-			3.9,
-			UDim2.fromOffset(195, 48),
-			110
-		)
+		makeWorldLabel(signPost, "", "", Color3.fromRGB(255, 232, 155), 4.0, 11.5, 3.0, 65)
 
 		local displayFolder = Instance.new("Folder")
 		displayFolder.Name = "DisplayAnimals"

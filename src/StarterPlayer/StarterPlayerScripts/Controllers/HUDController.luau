@@ -62,6 +62,12 @@ local function makeButton(parent: Instance, text: string, color: Color3, size: U
 	stroke.Thickness = 2
 	stroke.Color = Color3.fromRGB(20, 24, 34)
 	stroke.Parent = b
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 6)
+	pad.PaddingRight = UDim.new(0, 6)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.Parent = b
 	return b
 end
 

@@ -292,11 +292,12 @@ function AnimalSpawnerService.BuildAnimalModel(
 		light.Parent = body
 	end
 
-	-- Overhead label
+	-- Overhead stud-sized label (scales cleanly with distance, no overlapping giant text!)
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(185, 48)
-	bb.StudsOffset = Vector3.new(0, s.Y * 0.9 + 2.4, 0)
-	bb.MaxDistance = 135
+	bb.Size = UDim2.fromScale(7.5, 2.2)
+	bb.StudsOffset = Vector3.new(0, s.Y * 0.85 + 1.8, 0)
+	bb.LightInfluence = 0
+	bb.MaxDistance = 85
 	bb.Parent = body
 
 	local nameLbl = Instance.new("TextLabel")

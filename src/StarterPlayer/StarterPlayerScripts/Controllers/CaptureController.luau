@@ -232,10 +232,11 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 	rangeBar = bar
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(280, 34)
-	bb.StudsOffset = Vector3.new(0, 2.2, 0)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 260
+	bb.Size = UDim2.fromScale(18, 2.2)
+	bb.StudsOffset = Vector3.new(0, 2.4, 0)
+	bb.AlwaysOnTop = false
+	bb.LightInfluence = 0
+	bb.MaxDistance = 160
 	bb.Parent = bar
 
 	local rLbl = Instance.new("TextLabel")

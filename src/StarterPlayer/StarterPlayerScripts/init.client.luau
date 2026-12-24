@@ -68,4 +68,23 @@ task.spawn(function()
 	end
 end)
 
+-- Orient player camera straight down the biome corridor (+Z) on spawn
+local Players = game:GetService("Players")
+local function aimCameraDownCorridor()
+	local char = Players.LocalPlayer.Character
+	local hrp = char and char:WaitForChild("HumanoidRootPart", 5) :: BasePart?
+	local cam = workspace.CurrentCamera
+	if hrp and cam then
+		hrp.CFrame = CFrame.lookAt(hrp.Position, Vector3.new(0, hrp.Position.Y, 120))
+		cam.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(0, 6, -12), Vector3.new(0, 4, 80))
+	end
+end
+if Players.LocalPlayer.Character then
+	task.defer(aimCameraDownCorridor)
+end
+Players.LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(0.15)
+	aimCameraDownCorridor()
+end)
+
 print("[LassoForAnimals] Client initialized cleanly.")

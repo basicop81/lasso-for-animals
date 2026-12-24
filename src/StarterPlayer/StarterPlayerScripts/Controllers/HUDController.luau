@@ -964,29 +964,13 @@ function HUDController.Init(): ScreenGui
 	end)
 	autoBtn = ab
 
-	-- BOTTOM RIGHT: Separate SFX & BGM mute toggles
-	local audioBar = Instance.new("Frame")
-	audioBar.Size = UDim2.fromOffset(136, 40)
-	audioBar.Position = UDim2.new(1, -150, 1, -54)
-	audioBar.BackgroundTransparency = 1
-	audioBar.Parent = sg
-	local al = Instance.new("UIListLayout")
-	al.FillDirection = Enum.FillDirection.Horizontal
-	al.Padding = UDim.new(0, 6)
-	al.Parent = audioBar
-
-	local sfxBtn = makeButton(audioBar, "SFX", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(64, 38))
+	-- BOTTOM RIGHT: SFX mute toggle
+	local sfxBtn =
+		makeButton(sg, "SFX", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(68, 40), UDim2.new(1, -82, 1, -54))
 	sfxBtn.MouseButton1Click:Connect(function()
 		local isMuted = AudioController.ToggleMute()
 		sfxBtn.Text = if isMuted then "SFX X" else "SFX"
 		sfxBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(205, 62, 68) else Color3.fromRGB(52, 62, 82)
-	end)
-
-	local bgmBtn = makeButton(audioBar, "BGM", Color3.fromRGB(52, 62, 82), UDim2.fromOffset(64, 38))
-	bgmBtn.MouseButton1Click:Connect(function()
-		local isMuted = AudioController.ToggleMusic()
-		bgmBtn.Text = if isMuted then "BGM X" else "BGM"
-		bgmBtn.BackgroundColor3 = if isMuted then Color3.fromRGB(205, 62, 68) else Color3.fromRGB(52, 62, 82)
 	end)
 
 	-- Touch-friendly hint chip adapted via modern PreferredInput API (no TouchEnabled hack!)

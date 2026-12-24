@@ -5,10 +5,8 @@ local SoundService = game:GetService("SoundService")
 local AudioController = {}
 
 local sfxMuted = false
-local bgmMuted = false
-local bgmSound: Sound? = nil
 
--- Verified free public Creator Store SFX & APMOfficial BGM
+-- Verified free public Creator Store SFX
 local SOUND_BANK: { [string]: { Id: string, Volume: number, PitchMin: number, PitchMax: number } } = {
 	Throw = { Id = "rbxassetid://101172822588950", Volume = 0.48, PitchMin = 0.96, PitchMax = 1.12 },
 	Catch = { Id = "rbxassetid://72012551195991", Volume = 0.5, PitchMin = 0.98, PitchMax = 1.14 },
@@ -23,9 +21,6 @@ local SOUND_BANK: { [string]: { Id: string, Volume: number, PitchMin: number, Pi
 	Announcement = { Id = "rbxassetid://1301186018", Volume = 0.45, PitchMin = 1.08, PitchMax = 1.14 },
 }
 
-local BGM_ID = "rbxassetid://1841273263" -- Cheerful upbeat acoustic loop (APMOfficial)
-local BGM_VOLUME = 0.16
-
 local cache: { [string]: Sound } = {}
 
 function AudioController.Init()
@@ -33,9 +28,16 @@ function AudioController.Init()
 	folder.Name = "LassoSFX"
 	folder.Parent = SoundService
 
+	local oldBgm = folder:FindFirstChild("BGM")
+	if oldBgm then
+		oldBgm:Destroy()
+	end
+
 	for name, cfg in SOUND_BANK do
 		local existing = folder:FindFirstChild(name)
 		if existing and existing:IsA("Sound") then
+			existing.SoundId = cfg.Id
+			existing.Volume = cfg.Volume
 			cache[name] = existing
 		else
 			local snd = Instance.new("Sound")
@@ -46,26 +48,6 @@ function AudioController.Init()
 			cache[name] = snd
 		end
 	end
-
-	-- Looping cheerful background music
-	local existingBgm = folder:FindFirstChild("BGM")
-	local music: Sound
-	if existingBgm and existingBgm:IsA("Sound") then
-		music = existingBgm
-	else
-		music = Instance.new("Sound")
-		music.Name = "BGM"
-		music.SoundId = BGM_ID
-		music.Volume = BGM_VOLUME
-		music.Looped = true
-		music.Parent = folder
-	end
-	bgmSound = music
-	pcall(function()
-		if not music.IsPlaying then
-			music:Play()
-		end
-	end)
 end
 
 function AudioController.Play(name: string)
@@ -88,20 +70,8 @@ function AudioController.ToggleMute(): boolean
 	return sfxMuted
 end
 
-function AudioController.ToggleMusic(): boolean
-	bgmMuted = not bgmMuted
-	if bgmSound then
-		bgmSound.Volume = if bgmMuted then 0 else BGM_VOLUME
-	end
-	return bgmMuted
-end
-
 function AudioController.IsMuted(): boolean
 	return sfxMuted
-end
-
-function AudioController.IsMusicMuted(): boolean
-	return bgmMuted
 end
 
 return AudioController

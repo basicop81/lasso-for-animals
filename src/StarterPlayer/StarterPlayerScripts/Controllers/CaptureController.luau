@@ -26,6 +26,7 @@ local hoveredModel: Model? = nil
 local rangeBar: Part? = nil
 local rangeBillboardLabel: TextLabel? = nil
 local busy = false
+local isPointerDown = false
 local fireDummyBasePos: Vector3? = nil
 
 local AIM_ASSIST_RADIUS = 7.5 -- Generous magnetic snap when throwing near a pet!
@@ -228,7 +229,8 @@ local function playLassoArc(
 	endPos: Vector3,
 	color: Color3,
 	ghostColor: Color3?,
-	ghostScale: Vector3?
+	ghostScale: Vector3?,
+	animalId: string?
 )
 	local folder = Instance.new("Folder")
 	folder.Name = "LassoFX"
@@ -259,8 +261,26 @@ local function playLassoArc(
 	loop.Size = Vector3.new(0.38, 5.2, 5.2)
 	loop.Parent = folder
 
-	local ghost: Part? = nil
-	if ghostColor and ghostScale then
+	-- Reel back the REAL sculpted 3D animal mesh when available!
+	local ghostModel: Model? = nil
+	local ghostPart: Part? = nil
+	local heroFolder = ReplicatedStorage:FindFirstChild("HeroAnimalMeshes")
+	local heroTemplate = heroFolder and animalId and heroFolder:FindFirstChild(animalId)
+	if heroTemplate and heroTemplate:IsA("Model") then
+		local cloned = heroTemplate:Clone()
+		for _, d in cloned:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		cloned:ScaleTo(0.85)
+		cloned:PivotTo(CFrame.new(endPos))
+		cloned.Parent = folder
+		ghostModel = cloned
+	elseif ghostColor and ghostScale then
 		local g = Instance.new("Part")
 		g.Anchored = true
 		g.CanCollide = false
@@ -271,7 +291,7 @@ local function playLassoArc(
 		g.Position = endPos
 		g.Transparency = 1
 		g.Parent = folder
-		ghost = g
+		ghostPart = g
 	end
 
 	local arcHeight = math.clamp((endPos - startPos).Magnitude * 0.22, 8, 30)
@@ -284,12 +304,16 @@ local function playLassoArc(
 		tip += Vector3.new(0, math.sin(progress * math.pi) * arcHeight * hScale, 0)
 		loop.CFrame = CFrame.new(tip) * CFrame.Angles(0, progress * math.pi * 7, math.pi * 0.5)
 
-		if ghost then
+		if ghostModel then
 			if isReeling then
-				ghost.Transparency = 0.08
-				ghost.CFrame = CFrame.new(tip) * CFrame.Angles(0, progress * math.pi * 5, 0)
+				ghostModel:PivotTo(CFrame.new(tip) * CFrame.Angles(0, progress * math.pi * 6, 0))
+			end
+		elseif ghostPart then
+			if isReeling then
+				ghostPart.Transparency = 0.08
+				ghostPart.CFrame = CFrame.new(tip) * CFrame.Angles(0, progress * math.pi * 5, 0)
 			else
-				ghost.Transparency = 1
+				ghostPart.Transparency = 1
 			end
 		end
 
@@ -384,9 +408,10 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 			targetPos: Vector3,
 			color: Color3,
 			ghostColor: Color3?,
-			ghostScale: Vector3?
+			ghostScale: Vector3?,
+			animalId: string?
 		)
-			playLassoArc(startPos, targetPos, color, ghostColor, ghostScale)
+			playLassoArc(startPos, targetPos, color, ghostColor, ghostScale, animalId)
 			if userId == localPlayer.UserId then
 				AudioController.Play("Throw")
 				LassoToolController.TriggerWhip()
@@ -435,17 +460,7 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 		end
 	end)
 
-	-- Left-click / tap: throw at animal (with aim assist!), train dummy, OR cast down the lane!
-	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-		if gameProcessed then
-			return
-		end
-		if
-			input.UserInputType ~= Enum.UserInputType.MouseButton1
-			and input.UserInputType ~= Enum.UserInputType.Touch
-		then
-			return
-		end
+	local function executePrimaryAction()
 		if busy then
 			return
 		end
@@ -495,7 +510,6 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 			return
 		end
 
-		-- Even when clicking open corridor space, visually throw the lasso out to show responsive feel!
 		if hitPos and hitPos.Z > 18 then
 			local char = localPlayer.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -506,11 +520,43 @@ function CaptureController.Init(onNotify: (string, Color3?) -> ())
 				local target = startPos + (hitPos - startPos).Unit * clampedDist
 				AudioController.Play("Throw")
 				LassoToolController.TriggerWhip()
-				playLassoArc(startPos, target, currentLassoColor, nil, nil)
+				playLassoArc(startPos, target, currentLassoColor, nil, nil, nil)
 				task.delay(0.5, function()
 					busy = false
 				end)
 			end
+		end
+	end
+
+	-- Left-click / tap + HOLD-TO-THROW / AUTO-TRAIN loop!
+	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+		if gameProcessed then
+			return
+		end
+		if
+			input.UserInputType ~= Enum.UserInputType.MouseButton1
+			and input.UserInputType ~= Enum.UserInputType.Touch
+		then
+			return
+		end
+		isPointerDown = true
+		executePrimaryAction()
+		task.spawn(function()
+			while isPointerDown do
+				task.wait(0.28)
+				if isPointerDown then
+					executePrimaryAction()
+				end
+			end
+		end)
+	end)
+
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			isPointerDown = false
 		end
 	end)
 end

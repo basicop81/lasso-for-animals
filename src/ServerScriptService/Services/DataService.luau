@@ -62,6 +62,7 @@ local function defaultData(): Types.PlayerData
 		LastFreeChestClaim = 0,
 		LastLogoutTime = os.time(),
 		AutoTrain = false,
+		AutoSellCommon = false,
 		Boosts = {
 			CashEndTime = 0,
 			RangeEndTime = 0,
@@ -315,6 +316,7 @@ function DataService.BuildSnapshot(player: Player): Types.HudSnapshot?
 		TrailIncomeBonus = incomePct,
 		TrailRangeBonus = rangePct,
 		AutoTrain = data.AutoTrain,
+		AutoSellCommon = data.AutoSellCommon == true,
 		Boosts = data.Boosts,
 		ActiveEvent = activeEvent,
 		OfflineEarnings = pendingOffline[player.UserId],

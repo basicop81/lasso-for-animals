@@ -35,8 +35,7 @@ An original, Rojo-ready Roblox simulator/collector built around a **Lasso / Rope
 3. Open a fresh Baseplate in Roblox Studio, click **Connect** in the Rojo plugin, and press **Play**.
 4. *(Optional)* In **Game Settings → Security**, enable **Enable Studio Access to API Services** if you want to test `DataStore` saving inside Studio.
 
-### Option B: Build a `.rbxl` file directly
-```powershell
-rojo build default.project.json -o LassoForAnimals.rbxl
-```
-Then open `LassoForAnimals.rbxl` in Roblox Studio and press **Play**.
+### Source ↔ Studio Workflow (Important)
+- **`LassoForAnimals.rbxl`** is the source of truth for **3D baked assets** (`workspace.LassoWorld`, `HeroFireDummy`, Studio-generated `ProceduralModel`s, and `ReplicatedStorage.HeroAnimalMeshes`).
+- **`src/`** is the source of truth for **Luau scripts & configs** (formatted with `stylua src` and linted with `selene src`).
+- Avoid running `rojo build -o LassoForAnimals.rbxl` directly over the saved `.rbxl`, as that would overwrite the baked 3D world & generated `MeshPart`s. Instead, use `rojo serve default.project.json` (which only syncs `Shared`, `Server`, and `Client` script folders) or sync updated `.Source` scripts cleanly in Studio!

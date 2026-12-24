@@ -259,6 +259,32 @@ local function renderModal()
 		end)
 	elseif activeTab == "Pets" then
 		modalTitle.Text = string.format("My Animals (%d/%d Equipped)", snap.EquippedCount, snap.PenCapacity)
+
+		local filterRow = addRow(42)
+		local fLbl = Instance.new("TextLabel")
+		fLbl.Size = UDim2.fromScale(0.6, 0.85)
+		fLbl.Position = UDim2.new(0, 12, 0.08, 0)
+		fLbl.BackgroundTransparency = 1
+		fLbl.Font = Enum.Font.GothamBold
+		fLbl.TextXAlignment = Enum.TextXAlignment.Left
+		fLbl.TextScaled = true
+		fLbl.TextColor3 = Color3.fromRGB(220, 228, 242)
+		fLbl.Text = "Auto-Sell Plain Common Dupes"
+		fLbl.Parent = filterRow
+
+		local autoSellBtn = makeButton(
+			filterRow,
+			if snap.AutoSellCommon then "ON" else "OFF",
+			if snap.AutoSellCommon then Color3.fromRGB(64, 212, 95) else Color3.fromRGB(85, 95, 118),
+			UDim2.fromScale(0.32, 0.74),
+			UDim2.fromScale(0.65, 0.13)
+		)
+		autoSellBtn.MouseButton1Click:Connect(function()
+			local ok, msg = Remotes.Function("ToggleAutoSellCommon"):InvokeServer()
+			AudioController.Play(if ok then "Click" else "Error")
+			HUDController.Notify(msg, if ok then Color3.fromRGB(255, 225, 90) else Color3.fromRGB(255, 120, 120))
+		end)
+
 		local sorted = table.clone(snap.Animals)
 		table.sort(sorted, function(a, b)
 			return a.IncomePerSec > b.IncomePerSec
@@ -268,7 +294,7 @@ local function renderModal()
 			if cfg then
 				local row = addRow(54)
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(0.54, 0.9)
+				lbl.Size = UDim2.fromScale(0.45, 0.9)
 				lbl.Position = UDim2.new(0, 10, 0.05, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.Font = Enum.Font.GothamBold
@@ -276,16 +302,38 @@ local function renderModal()
 				lbl.TextScaled = true
 				lbl.TextColor3 = Multipliers.RarityColors[cfg.Rarity] or Color3.new(1, 1, 1)
 				local mut = if inst.Mutation ~= "None" then inst.Mutation .. " " else ""
-				lbl.Text =
-					string.format("%s%s (%s) • %s", mut, cfg.Name, inst.Size, FormatNumber.PerSec(inst.IncomePerSec))
+				local lockTag = if inst.Locked then "[LOCK] " else ""
+				lbl.Text = string.format(
+					"%s%s%s (%s) • %s",
+					lockTag,
+					mut,
+					cfg.Name,
+					inst.Size,
+					FormatNumber.PerSec(inst.IncomePerSec)
+				)
 				lbl.Parent = row
+
+				local lockBtn = makeButton(
+					row,
+					if inst.Locked then "UNLOCK" else "LOCK",
+					if inst.Locked then Color3.fromRGB(255, 185, 45) else Color3.fromRGB(80, 92, 118),
+					UDim2.fromScale(0.16, 0.72),
+					UDim2.fromScale(0.46, 0.14)
+				)
+				lockBtn.MouseButton1Click:Connect(function()
+					local ok, msg = Remotes.Function("ToggleLockAnimal"):InvokeServer(inst.UID)
+					AudioController.Play(if ok then "Click" else "Error")
+					if not ok then
+						HUDController.Notify(msg, Color3.fromRGB(255, 120, 120))
+					end
+				end)
 
 				local eqBtn = makeButton(
 					row,
 					if inst.Equipped then "UNEQUIP" else "EQUIP",
 					if inst.Equipped then Color3.fromRGB(95, 105, 130) else Color3.fromRGB(70, 195, 95),
-					UDim2.fromScale(0.21, 0.72),
-					UDim2.fromScale(0.55, 0.14)
+					UDim2.fromScale(0.18, 0.72),
+					UDim2.fromScale(0.63, 0.14)
 				)
 				eqBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("ToggleEquipAnimal"):InvokeServer(inst.UID)
@@ -298,9 +346,9 @@ local function renderModal()
 				local sellBtn = makeButton(
 					row,
 					"SELL",
-					Color3.fromRGB(220, 75, 75),
-					UDim2.fromScale(0.2, 0.72),
-					UDim2.fromScale(0.78, 0.14)
+					if inst.Locked then Color3.fromRGB(95, 65, 68) else Color3.fromRGB(220, 75, 75),
+					UDim2.fromScale(0.15, 0.72),
+					UDim2.fromScale(0.82, 0.14)
 				)
 				sellBtn.MouseButton1Click:Connect(function()
 					local ok, msg = Remotes.Function("SellAnimal"):InvokeServer(inst.UID)

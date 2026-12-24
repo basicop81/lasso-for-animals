@@ -122,6 +122,20 @@ function EconomyService.AssignPen(player: Player)
 		then
 			child:SetAttribute("OwnerUserId", player.UserId)
 			playerPenMap[player.UserId] = child
+			local floor = child.PrimaryPart
+			if floor and not child:FindFirstChild("YourRanchBeacon") then
+				local beacon = Instance.new("Part")
+				beacon.Name = "YourRanchBeacon"
+				beacon.Anchored = true
+				beacon.CanCollide = false
+				beacon.CanQuery = false
+				beacon.Material = Enum.Material.Neon
+				beacon.Color = Color3.fromRGB(95, 255, 130)
+				beacon.Transparency = 0.72
+				beacon.Size = Vector3.new(1.1, 22, 1.1)
+				beacon.Position = floor.Position + Vector3.new(7.8, 12, 7.6)
+				beacon.Parent = child
+			end
 			EconomyService.RefreshPenDisplay(player)
 			return
 		end
@@ -135,6 +149,10 @@ function EconomyService.ReleasePen(player: Player)
 		local displayFolder = pen:FindFirstChild("DisplayAnimals")
 		if displayFolder then
 			displayFolder:ClearAllChildren()
+		end
+		local beacon = pen:FindFirstChild("YourRanchBeacon")
+		if beacon then
+			beacon:Destroy()
 		end
 		updatePenSign(pen, "", "")
 		playerPenMap[player.UserId] = nil
@@ -188,6 +206,9 @@ function EconomyService.SellAnimal(player: Player, uid: string): (boolean, strin
 	end
 	for i, inst in data.Animals do
 		if inst.UID == uid then
+			if inst.Locked then
+				return false, "Animal is locked! Unlock it first to sell."
+			end
 			local value = math.max(5, math.floor(inst.IncomePerSec * 12))
 			data.Cash += value
 			table.remove(data.Animals, i)
@@ -198,6 +219,33 @@ function EconomyService.SellAnimal(player: Player, uid: string): (boolean, strin
 		end
 	end
 	return false, "Animal not found"
+end
+
+function EconomyService.ToggleLockAnimal(player: Player, uid: string): (boolean, string)
+	local data = DataService.Get(player)
+	if not data then
+		return false, "Data not loaded"
+	end
+	for _, inst in data.Animals do
+		if inst.UID == uid then
+			inst.Locked = not (inst.Locked == true)
+			DataService.MarkDirty(player)
+			EconomyService.PushSnapshot(player)
+			return true, if inst.Locked then "Animal locked!" else "Animal unlocked!"
+		end
+	end
+	return false, "Animal not found"
+end
+
+function EconomyService.ToggleAutoSellCommon(player: Player): (boolean, string)
+	local data = DataService.Get(player)
+	if not data then
+		return false, "Data not loaded"
+	end
+	data.AutoSellCommon = not (data.AutoSellCommon == true)
+	DataService.MarkDirty(player)
+	EconomyService.PushSnapshot(player)
+	return true, if data.AutoSellCommon then "Auto-Sell Common ON" else "Auto-Sell Common OFF"
 end
 
 function EconomyService.BuyLasso(player: Player, lassoId: string): (boolean, string)

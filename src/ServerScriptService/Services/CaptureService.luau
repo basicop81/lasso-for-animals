@@ -60,9 +60,16 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 		then character.PrimaryPart.Position + Vector3.new(0, 1.5, 0)
 		else Vector3.new(0, 11, 14)
 
-	-- Broadcast lasso arc visual to all players (include animal info for reel-in VFX)
-	Remotes.Event("LassoVisual")
-		:FireAllClients(player.UserId, startPos, targetPos, lasso.RopeColor, rec.Config.BodyColor, rec.Config.Scale)
+	-- Broadcast lasso arc visual to all players (include real animalId for sculpted mesh reel-in!)
+	Remotes.Event("LassoVisual"):FireAllClients(
+		player.UserId,
+		startPos,
+		targetPos,
+		lasso.RopeColor,
+		rec.Config.BodyColor,
+		rec.Config.Scale,
+		rec.Config.Id
+	)
 
 	-- Server-authoritative Dice Rolls & RNG
 	local diceRolls, baseLuck = Multipliers.RollDice(lasso.Dice)
@@ -82,14 +89,31 @@ function CaptureService.AttemptCapture(player: Player, spawnUID: string): Types.
 		Mutation = mutationId,
 		IncomePerSec = incomePerSec,
 		Equipped = DataService.CountEquipped(data) < data.PenCapacity,
+		Locked = false,
 		CaughtAt = os.time(),
 	}
-
-	table.insert(data.Animals, instance)
 
 	local isNewIndex, completedTrail = IndexService.RecordDiscovery(data, rec.Config.Id, rec.Zone.Id)
 	if completedTrail then
 		IndexService.ApplyCharacterTrail(player)
+	end
+
+	-- Auto-sell plain Common duplicates if enabled (never auto-sells new Index entries!)
+	local shouldAutoSell = data.AutoSellCommon == true
+		and not isNewIndex
+		and rec.Config.Rarity == "Common"
+		and mutationId == "None"
+		and sizeId == "Normal"
+	if shouldAutoSell then
+		local value = math.max(5, math.floor(incomePerSec * 12))
+		data.Cash += value
+		EconomyService.Notify(
+			player,
+			"Auto-sold " .. rec.Config.Name .. " for $" .. tostring(value),
+			Color3.fromRGB(255, 224, 90)
+		)
+	else
+		table.insert(data.Animals, instance)
 	end
 
 	DataService.MarkDirty(player)

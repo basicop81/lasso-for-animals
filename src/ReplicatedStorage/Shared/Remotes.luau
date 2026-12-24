@@ -25,6 +25,8 @@ local REMOTE_FUNCTIONS = {
 	"BuyDummy",
 	"EquipBest",
 	"ToggleEquipAnimal",
+	"ToggleLockAnimal",
+	"ToggleAutoSellCommon",
 	"SellAnimal",
 	"UpgradePen",
 	"PerformRebirth",

@@ -78,6 +78,7 @@ export type AnimalInstance = {
 	Mutation: MutationId,
 	IncomePerSec: number,
 	Equipped: boolean,
+	Locked: boolean?,
 	CaughtAt: number,
 }
 
@@ -122,6 +123,7 @@ export type PlayerData = {
 	LastFreeChestClaim: number,
 	LastLogoutTime: number,
 	AutoTrain: boolean,
+	AutoSellCommon: boolean?,
 	Boosts: ActiveBoosts,
 }
 
@@ -160,6 +162,7 @@ export type HudSnapshot = {
 	TrailIncomeBonus: number,
 	TrailRangeBonus: number,
 	AutoTrain: boolean,
+	AutoSellCommon: boolean,
 	Boosts: ActiveBoosts,
 	ActiveEvent: GlobalEventState?,
 	OfflineEarnings: number?,

@@ -95,6 +95,17 @@ Remotes.Function("ToggleEquipAnimal").OnServerInvoke = function(player: Player, 
 	return EconomyService.ToggleEquipAnimal(player, uid)
 end
 
+Remotes.Function("ToggleLockAnimal").OnServerInvoke = function(player: Player, uid: string)
+	if typeof(uid) ~= "string" then
+		return false, "Invalid UID"
+	end
+	return EconomyService.ToggleLockAnimal(player, uid)
+end
+
+Remotes.Function("ToggleAutoSellCommon").OnServerInvoke = function(player: Player)
+	return EconomyService.ToggleAutoSellCommon(player)
+end
+
 Remotes.Function("SellAnimal").OnServerInvoke = function(player: Player, uid: string)
 	if typeof(uid) ~= "string" then
 		return false, "Invalid UID"

@@ -29,6 +29,11 @@ world.ChestPrompt.Triggered:Connect(function(player: Player)
 	EconomyService.Notify(player, msg, if ok then Color3.fromRGB(255, 225, 75) else Color3.fromRGB(255, 130, 130))
 end)
 
+-- 3D Lasso Shop Kiosk prompt
+world.ShopPrompt.Triggered:Connect(function(player: Player)
+	Remotes.Event("OpenShop"):FireClient(player)
+end)
+
 -- Wire RemoteFunctions
 Remotes.Function("RequestSnapshot").OnServerInvoke = function(player: Player)
 	return DataService.BuildSnapshot(player)

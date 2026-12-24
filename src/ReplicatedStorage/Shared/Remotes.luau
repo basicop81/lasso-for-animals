@@ -13,6 +13,7 @@ local REMOTE_EVENTS = {
 	"TrainFeedback",
 	"OfflineEarnings",
 	"EventUpdated",
+	"OpenShop",
 }
 
 local REMOTE_FUNCTIONS = {
